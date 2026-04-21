@@ -1,0 +1,2671 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VendAI — 智慧販賣機管理平台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-base: #070c14;
+    --bg-panel: #0d1520;
+    --bg-card: #111d2e;
+    --bg-hover: #162236;
+    --border: #1e3048;
+    --border-bright: #2a4a6e;
+    --accent: #00d4ff;
+    --accent2: #00ff9d;
+    --accent3: #ff6b35;
+    --accent4: #a855f7;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --text-primary: #e8f4ff;
+    --text-secondary: #6b8aab;
+    --text-dim: #3d5a78;
+    --font-display: 'Rajdhani', sans-serif;
+    --font-body: 'Noto Sans TC', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --sidebar-w: 220px;
+    --glow-accent: 0 0 20px rgba(0,212,255,0.3);
+    --glow-green: 0 0 20px rgba(0,255,157,0.3);
+    --glow-orange: 0 0 20px rgba(255,107,53,0.3);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    display: flex;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    min-height: 100vh;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    left: 0; top: 0;
+    z-index: 100;
+  }
+
+  .logo-area {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-text {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-shadow: var(--glow-accent);
+  }
+  .logo-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  .tenant-selector {
+    margin: 14px 14px 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: border-color .2s;
+  }
+  .tenant-selector:hover { border-color: var(--accent); }
+  .tenant-dot { width:8px; height:8px; border-radius:50%; background:var(--accent2); box-shadow:var(--glow-green); flex-shrink:0; }
+  .tenant-name { font-size:13px; font-weight:500; flex:1; }
+  .tenant-arrow { color: var(--text-dim); font-size:11px; }
+
+  .nav { flex:1; padding: 8px 0; overflow-y:auto; }
+  .nav-section {
+    padding: 12px 16px 4px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: all .2s;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    position: relative;
+  }
+  .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .nav-item.active {
+    background: rgba(0,212,255,0.07);
+    border-left-color: var(--accent);
+    color: var(--accent);
+  }
+  .nav-icon { width: 18px; text-align: center; font-size: 15px; flex-shrink:0; }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--danger);
+    color: #fff;
+    font-size: 10px;
+    font-family: var(--font-mono);
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+
+  .sidebar-footer {
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .online-indicator { display:flex; align-items:center; gap:6px; }
+  .pulse-dot {
+    width:7px; height:7px; border-radius:50%; background:var(--accent2);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100%{opacity:1; box-shadow: 0 0 0 0 rgba(0,255,157,.4);}
+    50%{opacity:.8; box-shadow: 0 0 0 6px rgba(0,255,157,0);}
+  }
+
+  /* ── Main Content ── */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .topbar {
+    height: 56px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .topbar-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    flex: 1;
+  }
+  .topbar-time {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .topbar-btn {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex; align-items:center; justify-content:center;
+    transition: all .2s;
+    font-size: 16px;
+  }
+  .topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .alert-btn { position:relative; }
+  .alert-badge {
+    position:absolute; top:4px; right:4px;
+    width:8px; height:8px; border-radius:50%;
+    background: var(--danger);
+    box-shadow: 0 0 6px rgba(239,68,68,.8);
+  }
+
+  /* ── Pages ── */
+  .page { display:none; padding: 24px; animation: fadeIn .3s ease; }
+  .page.active { display:block; }
+  @keyframes fadeIn { from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:translateY(0)} }
+
+  /* ── Grid ── */
+  .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px; }
+  .grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; margin-bottom:20px; }
+  .grid-auto { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; margin-bottom:20px; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card:hover { border-color: var(--border-bright); }
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title-icon { font-size:14px; }
+
+  /* ── KPI Cards ── */
+  .kpi-value {
+    font-family: var(--font-display);
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .kpi-unit { font-size:14px; font-weight:400; margin-left:4px; color: var(--text-secondary); }
+  .kpi-delta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .delta-up { color: var(--accent2); }
+  .delta-down { color: var(--danger); }
+  .kpi-glow-blue::before {
+    content:''; position:absolute; top:0; right:0; width:60px; height:60px;
+    background: radial-gradient(circle, rgba(0,212,255,.15) 0%, transparent 70%);
+    border-radius: 0 12px 0 60px;
+  }
+  .kpi-glow-green::before {
+    content:''; position:absolute; top:0; right:0; width:60px; height:60px;
+    background: radial-gradient(circle, rgba(0,255,157,.15) 0%, transparent 70%);
+    border-radius: 0 12px 0 60px;
+  }
+  .kpi-glow-orange::before {
+    content:''; position:absolute; top:0; right:0; width:60px; height:60px;
+    background: radial-gradient(circle, rgba(255,107,53,.15) 0%, transparent 70%);
+    border-radius: 0 12px 0 60px;
+  }
+  .kpi-glow-purple::before {
+    content:''; position:absolute; top:0; right:0; width:60px; height:60px;
+    background: radial-gradient(circle, rgba(168,85,247,.15) 0%, transparent 70%);
+    border-radius: 0 12px 0 60px;
+  }
+
+  /* ── Chart Canvas ── */
+
+  /* ── Machine Grid ── */
+  .machine-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all .25s;
+  }
+  .machine-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  .machine-card.warn { border-color: var(--warn); }
+  .machine-card.danger { border-color: var(--danger); }
+  .machine-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+  .machine-id { font-family: var(--font-mono); font-size:12px; color:var(--text-dim); }
+  .machine-name { font-size:14px; font-weight:600; margin-top:2px; }
+  .status-chip {
+    padding: 3px 9px; border-radius: 20px;
+    font-family: var(--font-mono); font-size:10px; font-weight:600;
+  }
+  .status-online { background: rgba(0,255,157,.15); color: var(--accent2); border:1px solid rgba(0,255,157,.3); }
+  .status-warn { background: rgba(245,158,11,.15); color: var(--warn); border:1px solid rgba(245,158,11,.3); }
+  .status-error { background: rgba(239,68,68,.15); color: var(--danger); border:1px solid rgba(239,68,68,.3); }
+
+  .machine-stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .m-stat { background: var(--bg-panel); border-radius:6px; padding:8px 10px; }
+  .m-stat-label { font-size:10px; color:var(--text-dim); margin-bottom:2px; }
+  .m-stat-val { font-family:var(--font-mono); font-size:14px; font-weight:600; }
+
+  .temp-bar-wrap { margin-top:10px; }
+  .temp-bar-label { display:flex; justify-content:space-between; font-size:11px; color:var(--text-secondary); margin-bottom:4px; }
+  .temp-bar { height:5px; background:var(--border); border-radius:3px; overflow:hidden; }
+  .temp-fill { height:100%; border-radius:3px; transition:width .5s; }
+  .fill-ok { background: linear-gradient(90deg, var(--accent2), #00b4d8); }
+  .fill-warn { background: linear-gradient(90deg, var(--warn), #f97316); }
+  .fill-danger { background: linear-gradient(90deg, var(--danger), #f97316); }
+
+  /* ── Table ── */
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th {
+    text-align:left; padding:10px 14px;
+    font-family: var(--font-mono); font-size:10px;
+    letter-spacing:1.5px; text-transform:uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(30,48,72,.5);
+    font-size:13px;
+    color: var(--text-secondary);
+  }
+  tr:hover td { background: rgba(255,255,255,.02); color: var(--text-primary); }
+  .td-main { color: var(--text-primary); font-weight:500; }
+  .td-mono { font-family: var(--font-mono); font-size:12px; }
+  .td-badge {
+    display: inline-flex; align-items:center; gap:4px;
+    padding: 3px 8px; border-radius:4px;
+    font-family: var(--font-mono); font-size:10px;
+  }
+
+  /* ── Payment Cards ── */
+  .pay-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position:relative; overflow:hidden;
+  }
+  .pay-brand { font-family:var(--font-display); font-size:20px; font-weight:700; margin-bottom:6px; }
+  .pay-amount { font-family:var(--font-mono); font-size:28px; color:var(--accent); }
+  .pay-sub { font-size:11px; color:var(--text-dim); margin-top:4px; }
+
+  /* ── Progress Ring ── */
+  .ring-wrap { display:flex; align-items:center; gap:16px; }
+  .ring-svg { flex-shrink:0; }
+  .ring-info {}
+  .ring-label { font-size:12px; color:var(--text-secondary); margin-bottom:4px; }
+  .ring-val { font-family:var(--font-display); font-size:22px; font-weight:700; }
+
+  /* ── Heat Map ── */
+  .heatmap-grid {
+    display:grid; grid-template-columns:repeat(10,1fr); gap:3px; margin-top:10px;
+  }
+  .hmap-cell {
+    aspect-ratio:1; border-radius:3px;
+    transition: transform .2s;
+    cursor: default;
+  }
+  .hmap-cell:hover { transform:scale(1.3); z-index:10; position:relative; }
+
+  /* ── Toggle Switch ── */
+  .toggle { display:flex; align-items:center; gap:10px; cursor:pointer; }
+  .toggle input { display:none; }
+  .toggle-track {
+    width:38px; height:21px; background:var(--border);
+    border-radius:11px; position:relative; transition:.25s;
+  }
+  .toggle input:checked + .toggle-track { background:var(--accent); box-shadow:var(--glow-accent); }
+  .toggle-thumb {
+    position:absolute; top:3px; left:3px;
+    width:15px; height:15px; border-radius:50%;
+    background:#fff; transition:.25s;
+  }
+  .toggle input:checked + .toggle-track .toggle-thumb { left:20px; }
+  .toggle-label { font-size:13px; color:var(--text-secondary); }
+  .toggle input:checked ~ .toggle-label { color:var(--text-primary); }
+
+  /* ── Section Header ── */
+  .section-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:16px;
+  }
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 16px; font-weight:600; letter-spacing:.5px;
+  }
+  .section-sub { font-size:12px; color:var(--text-dim); margin-top:2px; }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 8px 18px; border-radius:7px;
+    font-family: var(--font-body); font-size:13px; font-weight:500;
+    cursor:pointer; transition:all .2s; border: none;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn-primary {
+    background: var(--accent); color: var(--bg-base);
+    box-shadow: 0 0 14px rgba(0,212,255,.3);
+  }
+  .btn-primary:hover { box-shadow: 0 0 22px rgba(0,212,255,.5); transform:translateY(-1px); }
+  .btn-ghost {
+    background: transparent; color: var(--text-secondary);
+    border: 1px solid var(--border-bright);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: rgba(239,68,68,.15); color:var(--danger); border:1px solid rgba(239,68,68,.3); }
+  .btn-danger:hover { background: rgba(239,68,68,.25); }
+  .btn-sm { padding:5px 12px; font-size:12px; }
+
+  /* ── Tabs ── */
+  .tabs { display:flex; gap:2px; margin-bottom:20px; background:var(--bg-panel); padding:4px; border-radius:10px; border:1px solid var(--border); }
+  .tab {
+    flex:1; text-align:center; padding:8px 12px;
+    border-radius:7px; cursor:pointer;
+    font-size:13px; color:var(--text-secondary); transition:all .2s;
+    border:none; background:transparent;
+  }
+  .tab:hover { color:var(--text-primary); background:var(--bg-hover); }
+  .tab.active { background:var(--bg-card); color:var(--accent); border:1px solid var(--border-bright); }
+
+  /* ── Alert Banner ── */
+  .alert-item {
+    display:flex; align-items:flex-start; gap:12px;
+    padding:12px 14px; border-radius:8px;
+    margin-bottom:8px; border: 1px solid;
+  }
+  .alert-danger { background:rgba(239,68,68,.08); border-color:rgba(239,68,68,.25); }
+  .alert-warn { background:rgba(245,158,11,.08); border-color:rgba(245,158,11,.25); }
+  .alert-info { background:rgba(0,212,255,.08); border-color:rgba(0,212,255,.2); }
+  .alert-icon { font-size:16px; margin-top:1px; flex-shrink:0; }
+  .alert-title { font-size:13px; font-weight:600; }
+  .alert-time { font-family:var(--font-mono); font-size:10px; color:var(--text-dim); margin-top:2px; }
+
+  @keyframes previewPulse {
+    0%,100%{transform:scale(1);box-shadow:0 0 20px rgba(0,212,255,.4);}
+    50%{transform:scale(1.06);box-shadow:0 0 36px rgba(0,212,255,.8);}
+  }
+  @keyframes previewSlide {
+    0%{transform:translateX(100%);opacity:0}
+    10%,90%{transform:translateX(0);opacity:1}
+    100%{transform:translateX(-100%);opacity:0}
+  }
+  .play-mode-btn {
+    padding:12px;border-radius:8px;border:1px solid var(--border);
+    background:var(--bg-panel);cursor:pointer;text-align:center;
+    transition:all .2s;
+  }
+  .play-mode-btn:hover { border-color:var(--border-bright); }
+  .play-mode-btn.selected { border-color:var(--accent);background:rgba(0,212,255,.08);color:var(--accent); }
+  .transition-chip {
+    padding:5px 12px;border-radius:20px;font-size:12px;cursor:pointer;
+    border:1px solid var(--border-bright);background:var(--bg-panel);
+    transition:all .2s;white-space:nowrap;
+  }
+  .transition-chip.selected { border-color:var(--accent);background:rgba(0,212,255,.12);color:var(--accent); }
+  .schedule-row {
+    display:flex;align-items:center;gap:8px;padding:8px 10px;
+    background:var(--bg-panel);border-radius:7px;border:1px solid var(--border);
+  }
+  .color-dot {
+    width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent;
+    transition:all .2s;flex-shrink:0;
+  }
+  .color-dot.selected { border-color:#fff;transform:scale(1.15); }
+  .playlist-item {
+    display:flex;align-items:center;gap:10px;padding:10px 12px;
+    background:var(--bg-panel);border-radius:8px;border:1px solid var(--border);
+    cursor:grab;transition:all .2s;
+  }
+  .playlist-item:hover { border-color:var(--border-bright); }
+  .machine-tag {
+    padding:4px 10px;border-radius:5px;font-size:11px;cursor:pointer;
+    border:1px solid var(--border-bright);background:var(--bg-panel);
+    font-family:var(--font-mono);transition:all .2s;
+  }
+  .machine-tag.sel { background:rgba(0,212,255,.12);border-color:var(--accent);color:var(--accent); }
+
+  ::-webkit-scrollbar { width:5px; height:5px; }
+  ::-webkit-scrollbar-track { background: var(--bg-base); }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius:3px; }
+
+  /* ── Input ── */
+  .form-row { display:flex; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .form-group { flex:1; min-width:140px; }
+  .form-label { font-size:11px; color:var(--text-dim); margin-bottom:5px; display:block; letter-spacing:.5px; }
+  .form-input {
+    width:100%; background:var(--bg-panel); border:1px solid var(--border-bright);
+    border-radius:7px; padding:8px 12px; color:var(--text-primary);
+    font-family:var(--font-body); font-size:13px; outline:none;
+    transition: border-color .2s;
+  }
+  .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,212,255,.1); }
+  .form-select {
+    width:100%; background:var(--bg-panel); border:1px solid var(--border-bright);
+    border-radius:7px; padding:8px 12px; color:var(--text-primary);
+    font-family:var(--font-body); font-size:13px; outline:none; cursor:pointer;
+  }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display:none; position:fixed; inset:0;
+    background:rgba(0,0,0,.6); backdrop-filter:blur(4px);
+    z-index:200; align-items:center; justify-content:center;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:var(--bg-panel); border:1px solid var(--border-bright);
+    border-radius:14px; padding:28px; max-width:480px; width:90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,.7);
+    animation: modalIn .25s ease;
+  }
+  @keyframes modalIn { from{transform:scale(.94);opacity:0} to{transform:scale(1);opacity:1} }
+  .modal-title { font-family:var(--font-display); font-size:20px; font-weight:700; margin-bottom:18px; }
+  .modal-close {
+    float:right; background:none; border:none; color:var(--text-secondary);
+    font-size:18px; cursor:pointer; line-height:1;
+  }
+  .modal-close:hover { color:var(--text-primary); }
+
+  /* ── Misc ── */
+  .divider { height:1px; background:var(--border); margin: 18px 0; }
+  .text-accent { color:var(--accent); }
+  .text-green { color:var(--accent2); }
+  .text-orange { color:var(--accent3); }
+  .text-purple { color:var(--accent4); }
+  .text-warn { color:var(--warn); }
+  .text-danger { color:var(--danger); }
+  .text-dim { color:var(--text-dim); }
+  .text-mono { font-family:var(--font-mono); }
+  .mt-16 { margin-top:16px; }
+  .mb-16 { margin-bottom:16px; }
+  .flex { display:flex; }
+  .flex-col { flex-direction:column; }
+  .items-center { align-items:center; }
+  .justify-between { justify-content:space-between; }
+  .gap-8 { gap:8px; }
+  .gap-12 { gap:12px; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="logo-area">
+    <div class="logo-text">VEND<span style="color:var(--accent2)">AI</span></div>
+    <div class="logo-sub">MULTI-TENANT SaaS v2.4.1</div>
+  </div>
+
+  <div class="tenant-selector" onclick="openModal('tenantModal')">
+    <div class="tenant-dot"></div>
+    <span class="tenant-name">新光三越 / 全線</span>
+    <span class="tenant-arrow">⌄</span>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section">主要功能</div>
+    <div class="nav-item active" onclick="navigate('overview',this)">
+      <span class="nav-icon">◈</span> 總覽儀表板
+    </div>
+    <div class="nav-item" onclick="navigate('environment',this)">
+      <span class="nav-icon">⬡</span> 環境監測
+      <span class="nav-badge">3</span>
+    </div>
+    <div class="nav-item" onclick="navigate('sales',this)">
+      <span class="nav-icon">◎</span> 銷售庫存
+    </div>
+    <div class="nav-item" onclick="navigate('payment',this)">
+      <span class="nav-icon">◇</span> 金流管理
+    </div>
+    <div class="nav-item" onclick="navigate('behavior',this)">
+      <span class="nav-icon">◉</span> 行為分析
+    </div>
+    <div class="nav-item" onclick="navigate('ai',this)">
+      <span class="nav-icon">⬢</span> AI模型管理
+    </div>
+
+    <div class="nav-item" onclick="navigate('virtualdb',this)">
+      <span class="nav-icon">◫</span> 虛擬商品資料庫
+    </div>
+    <div class="nav-item" onclick="navigate('adplay',this)">
+      <span class="nav-icon">▶</span> 廣告播放設定
+    </div>
+
+    <div class="nav-section">系統</div>
+    <div class="nav-item" onclick="navigate('machines',this)">
+      <span class="nav-icon">▣</span> 機台管理
+    </div>
+    <div class="nav-item" onclick="navigate('reports',this)">
+      <span class="nav-icon">▤</span> 報表輸出
+    </div>
+    <div class="nav-item" onclick="navigate('settings',this)">
+      <span class="nav-icon">◌</span> 系統設定
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="online-indicator">
+      <div class="pulse-dot"></div>
+      <span>28 台上線 / 30 台</span>
+    </div>
+    <div style="margin-top:6px; font-size:11px;">Admin: 系統管理員</div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="pageTitle">總覽儀表板</div>
+    <div class="topbar-time" id="clockDisplay">--:--:--</div>
+    <button class="topbar-btn alert-btn" onclick="navigate('environment',document.querySelector('.nav-item:nth-child(3)'))">
+      🔔<span class="alert-badge"></span>
+    </button>
+    <button class="topbar-btn">⚙</button>
+    <button class="topbar-btn">👤</button>
+  </div>
+
+  <!-- ═══ PAGE: OVERVIEW ═══ -->
+  <div class="page active" id="page-overview">
+    <div class="grid-4">
+      <div class="card kpi-glow-blue">
+        <div class="card-title"><span class="card-title-icon">◈</span>今日營收</div>
+        <div class="kpi-value text-accent">84,230<span class="kpi-unit">元</span></div>
+        <div class="kpi-delta delta-up">▲ 12.4% 較昨日</div>
+      </div>
+      <div class="card kpi-glow-green">
+        <div class="card-title"><span class="card-title-icon">◎</span>今日銷售量</div>
+        <div class="kpi-value text-green">1,847<span class="kpi-unit">件</span></div>
+        <div class="kpi-delta delta-up">▲ 8.1% 較昨日</div>
+      </div>
+      <div class="card kpi-glow-orange">
+        <div class="card-title"><span class="card-title-icon">⬡</span>異常警報</div>
+        <div class="kpi-value text-orange">3<span class="kpi-unit">則</span></div>
+        <div class="kpi-delta delta-down">▲ 2 較上週</div>
+      </div>
+      <div class="card kpi-glow-purple">
+        <div class="card-title"><span class="card-title-icon">◉</span>補貨需求</div>
+        <div class="kpi-value text-purple">5<span class="kpi-unit">台</span></div>
+        <div class="kpi-delta delta-down">▼ 1 待處理</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card" style="grid-column:1/2">
+        <div class="section-header">
+          <div>
+            <div class="section-title">本週銷售趨勢</div>
+            <div class="section-sub">每日營收 (元)</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost btn-sm" onclick="updateSalesChart('week')">週</button>
+            <button class="btn btn-ghost btn-sm" onclick="updateSalesChart('month')">月</button>
+          </div>
+        </div>
+        <div style="position:relative;height:180px"><canvas id="salesChart"></canvas></div>
+      </div>
+
+      <div class="card" style="grid-column:2/3">
+        <div class="section-header">
+          <div>
+            <div class="section-title">支付方式分布</div>
+            <div class="section-sub">今日交易統計</div>
+          </div>
+        </div>
+        <div style="position:relative;height:180px"><canvas id="payChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px">🚨 最新警報</div>
+        <div class="alert-item alert-danger">
+          <span class="alert-icon">🌡️</span>
+          <div>
+            <div class="alert-title">高溫異常 — VM-A03 (B1F)</div>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">壓縮機溫度 62°C，超出設定閾值</div>
+            <div class="alert-time">2分鐘前</div>
+          </div>
+        </div>
+        <div class="alert-item alert-warn">
+          <span class="alert-icon">📦</span>
+          <div>
+            <div class="alert-title">庫存低量 — VM-B07 (3F)</div>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">可樂 500ml 剩餘 3 瓶</div>
+            <div class="alert-time">15分鐘前</div>
+          </div>
+        </div>
+        <div class="alert-item alert-warn">
+          <span class="alert-icon">⚡</span>
+          <div>
+            <div class="alert-title">馬達異常 — VM-C12 (5F)</div>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">出貨馬達響應延遲 >2s</div>
+            <div class="alert-time">42分鐘前</div>
+          </div>
+        </div>
+        <div class="alert-item alert-info">
+          <span class="alert-icon">💳</span>
+          <div>
+            <div class="alert-title">異常交易偵測 — VM-D01</div>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">AI偵測到重複扣款嘗試，已攔截</div>
+            <div class="alert-time">1小時前</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px">🏆 熱銷商品 TOP 5</div>
+        <div id="topProducts"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PAGE: ENVIRONMENT ═══ -->
+  <div class="page" id="page-environment">
+    <div class="grid-4">
+      <div class="card kpi-glow-green">
+        <div class="card-title">平均機台溫度</div>
+        <div class="kpi-value text-green">4.8<span class="kpi-unit">°C</span></div>
+        <div class="kpi-delta delta-up">正常範圍</div>
+      </div>
+      <div class="card kpi-glow-orange">
+        <div class="card-title">高溫警報</div>
+        <div class="kpi-value text-orange">2<span class="kpi-unit">台</span></div>
+        <div class="kpi-delta delta-down">需立即處理</div>
+      </div>
+      <div class="card kpi-glow-blue">
+        <div class="card-title">壓縮機運作率</div>
+        <div class="kpi-value text-accent">94.2<span class="kpi-unit">%</span></div>
+        <div class="kpi-delta delta-up">▲ 正常</div>
+      </div>
+      <div class="card kpi-glow-purple">
+        <div class="card-title">散熱警告</div>
+        <div class="kpi-value text-purple">1<span class="kpi-unit">台</span></div>
+        <div class="kpi-delta">待維修</div>
+      </div>
+    </div>
+
+    <div class="card mb-16">
+      <div class="section-header">
+        <div>
+          <div class="section-title">各機台溫度監測</div>
+          <div class="section-sub">即時數據 · 每30秒更新</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="text-dim text-mono" style="font-size:11px">自動刷新</span>
+          <label class="toggle">
+            <input type="checkbox" checked onchange="toggleAutoRefresh(this)">
+            <div class="toggle-track"><div class="toggle-thumb"></div></div>
+          </label>
+        </div>
+      </div>
+      <div style="position:relative;height:160px"><canvas id="tempChart"></canvas></div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">機台設備狀態</div>
+      <button class="btn btn-ghost btn-sm" onclick="openModal('alertSettingModal')">⚙ 警報設定</button>
+    </div>
+    <div class="grid-auto" id="envMachineGrid"></div>
+  </div>
+
+  <!-- ═══ PAGE: SALES ═══ -->
+  <div class="page" id="page-sales">
+    <div class="grid-4">
+      <div class="card kpi-glow-blue">
+        <div class="card-title">本月總銷售額</div>
+        <div class="kpi-value text-accent">1.84<span class="kpi-unit">M元</span></div>
+        <div class="kpi-delta delta-up">▲ 21% 較上月</div>
+      </div>
+      <div class="card kpi-glow-green">
+        <div class="card-title">本月銷售量</div>
+        <div class="kpi-value text-green">43,219<span class="kpi-unit">件</span></div>
+        <div class="kpi-delta delta-up">▲ 9.3%</div>
+      </div>
+      <div class="card kpi-glow-orange">
+        <div class="card-title">缺貨次數</div>
+        <div class="kpi-value text-orange">12<span class="kpi-unit">次</span></div>
+        <div class="kpi-delta delta-down">▼ 3 較上月</div>
+      </div>
+      <div class="card kpi-glow-purple">
+        <div class="card-title">異常訂單</div>
+        <div class="kpi-value text-purple">7<span class="kpi-unit">筆</span></div>
+        <div class="kpi-delta">已處理 5 筆</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px">時段熱門商品</div>
+        <div style="position:relative;height:200px"><canvas id="heatmapHour"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px">庫存狀態總覽</div>
+        <div id="inventoryList"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <div class="section-title">銷售明細</div>
+        <div style="display:flex;gap:8px;">
+          <input class="form-input" placeholder="搜尋商品..." style="width:200px" oninput="filterOrders(this.value)">
+          <button class="btn btn-ghost btn-sm">匯出 CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="salesTable">
+          <thead>
+            <tr>
+              <th>時間</th><th>機台</th><th>商品</th><th>數量</th><th>金額</th><th>支付</th><th>狀態</th>
+            </tr>
+          </thead>
+          <tbody id="salesTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PAGE: PAYMENT ═══ -->
+  <div class="page" id="page-payment">
+    <div class="grid-3">
+      <div class="pay-card" style="background:linear-gradient(135deg,#0d2a1a 0%,var(--bg-card) 100%);border-color:rgba(0,255,157,.3)">
+        <div class="pay-brand text-green">LINE PAY</div>
+        <div class="pay-amount">NT$ 51,230</div>
+        <div class="pay-sub">今日 · 834 筆交易</div>
+        <div style="margin-top:12px;font-size:11px;color:var(--text-secondary)">佔比 60.8%</div>
+      </div>
+      <div class="pay-card" style="background:linear-gradient(135deg,#1a1a2e 0%,var(--bg-card) 100%);border-color:rgba(168,85,247,.3)">
+        <div class="pay-brand text-purple">悠遊卡</div>
+        <div class="pay-amount" style="color:var(--accent4)">NT$ 28,470</div>
+        <div class="pay-sub">今日 · 462 筆交易</div>
+        <div style="margin-top:12px;font-size:11px;color:var(--text-secondary)">佔比 33.8%</div>
+      </div>
+      <div class="pay-card" style="background:linear-gradient(135deg,#1a1208 0%,var(--bg-card) 100%);border-color:rgba(245,158,11,.3)">
+        <div class="pay-brand text-warn">現金</div>
+        <div class="pay-amount" style="color:var(--warn)">NT$ 4,530</div>
+        <div class="pay-sub">今日 · 73 筆交易</div>
+        <div style="margin-top:12px;font-size:11px;color:var(--text-secondary)">佔比 5.4%</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px">對帳狀態</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+          <div style="background:rgba(0,255,157,.05);border:1px solid rgba(0,255,157,.2);border-radius:8px;padding:14px">
+            <div style="font-size:11px;color:var(--text-dim)">今日自動對帳</div>
+            <div style="font-family:var(--font-mono);font-size:20px;color:var(--accent2);margin-top:4px">✓ 已完成</div>
+            <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">1,369 筆 · 84,230 元</div>
+          </div>
+          <div style="background:rgba(0,212,255,.05);border:1px solid rgba(0,212,255,.2);border-radius:8px;padding:14px">
+            <div style="font-size:11px;color:var(--text-dim)">本月自動對帳</div>
+            <div style="font-family:var(--font-mono);font-size:20px;color:var(--accent);margin-top:4px">✓ 已完成</div>
+            <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">43,219 筆 · 1.84M 元</div>
+          </div>
+        </div>
+        <div style="position:relative;height:160px"><canvas id="payTrendChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">分潤機制</div>
+          <button class="btn btn-ghost btn-sm" onclick="openModal('revShareModal')">⚙ 設定分潤</button>
+        </div>
+        <div id="revShareList"></div>
+        <div class="divider"></div>
+        <div class="section-title" style="margin-bottom:12px;font-size:14px">AI 收款安全</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-panel);border-radius:8px">
+            <span style="font-size:13px">重複扣款偵測</span>
+            <span class="text-mono" style="font-size:11px;color:var(--accent2)">今日攔截 1 筆</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-panel);border-radius:8px">
+            <span style="font-size:13px">詐騙行為偵測</span>
+            <span class="text-mono" style="font-size:11px;color:var(--accent2)">0 筆異常</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-panel);border-radius:8px">
+            <span style="font-size:13px">AI模型版本</span>
+            <span class="text-mono" style="font-size:11px;color:var(--accent)">fraud-detect v3.2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <div class="section-title">交易紀錄</div>
+        <div style="display:flex;gap:8px">
+          <select class="form-select" style="width:120px">
+            <option>全部支付</option><option>LINE Pay</option><option>悠遊卡</option><option>現金</option>
+          </select>
+          <button class="btn btn-ghost btn-sm">匯出對帳單</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>交易時間</th><th>機台</th><th>支付方式</th><th>金額</th><th>交易ID</th><th>對帳狀態</th></tr>
+          </thead>
+          <tbody id="txTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PAGE: BEHAVIOR ═══ -->
+  <div class="page" id="page-behavior">
+    <div class="grid-4">
+      <div class="card kpi-glow-blue">
+        <div class="card-title">平均停留時間</div>
+        <div class="kpi-value text-accent">28<span class="kpi-unit">秒</span></div>
+      </div>
+      <div class="card kpi-glow-green">
+        <div class="card-title">今日互動人次</div>
+        <div class="kpi-value text-green">3,842<span class="kpi-unit">人</span></div>
+      </div>
+      <div class="card kpi-glow-orange">
+        <div class="card-title">轉換率</div>
+        <div class="kpi-value text-orange">48.1<span class="kpi-unit">%</span></div>
+      </div>
+      <div class="card kpi-glow-purple">
+        <div class="card-title">主要年齡層</div>
+        <div class="kpi-value text-purple">25<span class="kpi-unit">-34歲</span></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px">年齡 / 性別分佈 <span style="font-size:11px;color:var(--text-dim);font-family:var(--font-mono)">(僅數據化，不涉及隱私辨識)</span></div>
+        <div style="position:relative;height:200px"><canvas id="demoChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px">觸控熱點分析</div>
+        <div style="display:flex;gap:12px;margin-bottom:8px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px"><div style="width:12px;height:12px;border-radius:2px;background:rgba(239,68,68,.8)"></div>極熱 (>80%)</div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px"><div style="width:12px;height:12px;border-radius:2px;background:rgba(245,158,11,.8)"></div>熱門 (50-80%)</div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px"><div style="width:12px;height:12px;border-radius:2px;background:rgba(0,212,255,.5)"></div>普通 (<50%)</div>
+        </div>
+        <div class="heatmap-grid" id="touchHeatmap"></div>
+        <div style="margin-top:12px;font-size:12px;color:var(--text-secondary)">
+          最熱區域：<span class="text-accent">第3排商品 (飲料區)</span> · 點擊佔比 34.2%
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-bottom:14px">各時段互動人次</div>
+      <div style="position:relative;height:140px"><canvas id="trafficChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ═══ PAGE: AI ═══ -->
+  <div class="page" id="page-ai">
+    <div class="grid-3">
+      <div class="card kpi-glow-blue">
+        <div class="card-title">已部署模型</div>
+        <div class="kpi-value text-accent">6<span class="kpi-unit">個</span></div>
+      </div>
+      <div class="card kpi-glow-green">
+        <div class="card-title">推論準確率</div>
+        <div class="kpi-value text-green">97.3<span class="kpi-unit">%</span></div>
+      </div>
+      <div class="card kpi-glow-orange">
+        <div class="card-title">待更新模型</div>
+        <div class="kpi-value text-orange">2<span class="kpi-unit">個</span></div>
+      </div>
+    </div>
+
+    <div class="card mb-16">
+      <div class="section-header">
+        <div class="section-title">模型版本管理</div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('deployModal')">🚀 部署新版本</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>模型名稱</th><th>功能</th><th>版本</th><th>部署時間</th><th>準確率</th><th>推論時間</th><th>狀態</th><th>操作</th></tr>
+          </thead>
+          <tbody id="modelTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px">商品上架管理</div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+          <button class="btn btn-primary btn-sm" onclick="openModal('addProductModal')">＋ 新增商品</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>商品</th><th>SKU</th><th>定價</th><th>狀態</th></tr></thead>
+            <tbody id="productTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px">推論效能監測</div>
+        <div style="position:relative;height:200px"><canvas id="inferenceChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PAGE: MACHINES ═══ -->
+  <div class="page" id="page-machines">
+    <div class="section-header">
+      <div>
+        <div class="section-title">機台管理</div>
+        <div class="section-sub">30 台 · 28 台上線 · 2 台異常</div>
+      </div>
+      <button class="btn btn-primary" onclick="openModal('addMachineModal')">＋ 新增機台</button>
+    </div>
+    <div class="grid-auto" id="machineGrid"></div>
+  </div>
+
+  <!-- ═══ PAGE: REPORTS ═══ -->
+  <div class="page" id="page-reports">
+    <div class="section-title" style="margin-bottom:20px">報表輸出</div>
+    <div class="grid-3">
+      <div class="card" style="cursor:pointer" onclick="showToast('正在產生銷售報表...')">
+        <div style="font-size:36px;margin-bottom:12px">📊</div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:6px">銷售報表</div>
+        <div style="font-size:12px;color:var(--text-secondary)">暢銷商品統計、銷售金額、銷售量</div>
+        <div style="margin-top:14px"><button class="btn btn-primary btn-sm">匯出 Excel</button></div>
+      </div>
+      <div class="card" style="cursor:pointer" onclick="showToast('正在產生金流對帳單...')">
+        <div style="font-size:36px;margin-bottom:12px">💰</div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:6px">金流對帳單</div>
+        <div style="font-size:12px;color:var(--text-secondary)">各支付方式明細、分潤計算</div>
+        <div style="margin-top:14px"><button class="btn btn-primary btn-sm">匯出 PDF</button></div>
+      </div>
+      <div class="card" style="cursor:pointer" onclick="showToast('正在產生異常訂單報表...')">
+        <div style="font-size:36px;margin-bottom:12px">⚠️</div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:6px">異常訂單報表</div>
+        <div style="font-size:12px;color:var(--text-secondary)">疑似詐騙、重複扣款、失敗訂單</div>
+        <div style="margin-top:14px"><button class="btn btn-primary btn-sm">匯出 CSV</button></div>
+      </div>
+      <div class="card" style="cursor:pointer" onclick="showToast('正在產生庫存補貨報表...')">
+        <div style="font-size:36px;margin-bottom:12px">📦</div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:6px">庫存補貨報表</div>
+        <div style="font-size:12px;color:var(--text-secondary)">補貨需求、庫存趨勢分析</div>
+        <div style="margin-top:14px"><button class="btn btn-primary btn-sm">匯出 Excel</button></div>
+      </div>
+      <div class="card" style="cursor:pointer" onclick="showToast('正在產生行為分析報表...')">
+        <div style="font-size:36px;margin-bottom:12px">👥</div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:6px">行為分析報表</div>
+        <div style="font-size:12px;color:var(--text-secondary)">年齡分布、時段熱點、轉換率</div>
+        <div style="margin-top:14px"><button class="btn btn-primary btn-sm">匯出 PDF</button></div>
+      </div>
+      <div class="card" style="cursor:pointer" onclick="showToast('正在產生機台維護報表...')">
+        <div style="font-size:36px;margin-bottom:12px">🔧</div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:6px">機台維護報表</div>
+        <div style="font-size:12px;color:var(--text-secondary)">溫度紀錄、故障記錄、維修歷程</div>
+        <div style="margin-top:14px"><button class="btn btn-primary btn-sm">匯出 Excel</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-bottom:16px">自訂報表</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">報表類型</label>
+          <select class="form-select">
+            <option>銷售分析</option><option>庫存分析</option><option>金流分析</option><option>行為分析</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">開始日期</label>
+          <input class="form-input" type="date" value="2025-06-01">
+        </div>
+        <div class="form-group">
+          <label class="form-label">結束日期</label>
+          <input class="form-input" type="date" value="2025-06-24">
+        </div>
+        <div class="form-group">
+          <label class="form-label">機台篩選</label>
+          <select class="form-select">
+            <option>全部機台</option><option>B1F</option><option>1F</option><option>3F</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="showToast('報表產生中，請稍候...')">🔍 產生報表</button>
+    </div>
+  </div>
+
+  <!-- ═══ PAGE: SETTINGS ═══ -->
+  <div class="page" id="page-settings">
+    <div class="section-title" style="margin-bottom:20px">系統設定</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:16px">🌡️ 溫度警報閾值</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">警告溫度 (°C)</label>
+            <input class="form-input" type="number" value="50">
+          </div>
+          <div class="form-group">
+            <label class="form-label">危險溫度 (°C)</label>
+            <input class="form-input" type="number" value="60">
+          </div>
+        </div>
+        <div style="margin-bottom:14px">
+          <label class="form-label">Email 通知</label>
+          <label class="toggle">
+            <input type="checkbox" checked>
+            <div class="toggle-track"><div class="toggle-thumb"></div></div>
+            <span class="toggle-label">發送警報郵件</span>
+          </label>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="showToast('設定已儲存')">儲存設定</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-bottom:16px">📦 庫存補貨設定</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">最低庫存閾值</label>
+            <input class="form-input" type="number" value="5">
+          </div>
+          <div class="form-group">
+            <label class="form-label">自動通知方式</label>
+            <select class="form-select"><option>Email</option><option>LINE Notify</option><option>SMS</option></select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="showToast('設定已儲存')">儲存設定</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-bottom:16px">💳 支付設定</div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span>LINE Pay</span>
+            <label class="toggle"><input type="checkbox" checked><div class="toggle-track"><div class="toggle-thumb"></div></div></label>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span>悠遊卡</span>
+            <label class="toggle"><input type="checkbox" checked><div class="toggle-track"><div class="toggle-thumb"></div></div></label>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span>現金</span>
+            <label class="toggle"><input type="checkbox" checked><div class="toggle-track"><div class="toggle-thumb"></div></div></label>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span>AI詐騙偵測</span>
+            <label class="toggle"><input type="checkbox" checked><div class="toggle-track"><div class="toggle-thumb"></div></div></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-bottom:16px">👁️ 攝影機隱私設定</div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-size:13px">年齡/性別分析</div>
+              <div style="font-size:11px;color:var(--text-dim)">僅數據化，不儲存影像</div>
+            </div>
+            <label class="toggle"><input type="checkbox" checked><div class="toggle-track"><div class="toggle-thumb"></div></div></label>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-size:13px">停留時間偵測</div>
+              <div style="font-size:11px;color:var(--text-dim)">不儲存任何個人資訊</div>
+            </div>
+            <label class="toggle"><input type="checkbox" checked><div class="toggle-track"><div class="toggle-thumb"></div></div></label>
+          </div>
+        </div>
+        <div style="margin-top:14px;padding:10px;background:rgba(0,255,157,.05);border:1px solid rgba(0,255,157,.2);border-radius:8px;font-size:11px;color:var(--text-secondary)">
+          ✓ 符合台灣個資法規範 · 所有數據僅用於統計分析
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PAGE: VIRTUAL DB ═══ -->
+  <div class="page" id="page-virtualdb">
+
+    <!-- Sub-tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchVdbTab('color',this)">🎨 色號數據轉換</button>
+      <button class="tab" onclick="switchVdbTab('content',this)">🗂️ 數位內容生成</button>
+      <button class="tab" onclick="switchVdbTab('assets',this)">📁 素材管理</button>
+      <button class="tab" onclick="switchVdbTab('output',this)">🖼️ 產出物管理</button>
+    </div>
+
+    <!-- ── TAB: COLOR ── -->
+    <div id="vdb-color">
+      <div class="grid-3" style="margin-bottom:20px">
+        <div class="card kpi-glow-blue">
+          <div class="card-title">已轉換商品</div>
+          <div class="kpi-value text-accent">248<span class="kpi-unit">件</span></div>
+          <div class="kpi-delta delta-up">▲ 12 本週新增</div>
+        </div>
+        <div class="card kpi-glow-green">
+          <div class="card-title">色號資料庫</div>
+          <div class="kpi-value text-green">1,024<span class="kpi-unit">筆</span></div>
+          <div class="kpi-delta delta-up">HEX / RGB / CMYK</div>
+        </div>
+        <div class="card kpi-glow-orange">
+          <div class="card-title">AI 辨識準確率</div>
+          <div class="kpi-value text-orange">96.4<span class="kpi-unit">%</span></div>
+          <div class="kpi-delta">影像色彩萃取</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <div class="section-title">影像轉 HEX 色號</div>
+              <div class="section-sub">上傳產品圖片或輸入色號，自動萃取主色調</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="runColorExtract()">▶ 執行轉換</button>
+          </div>
+
+          <!-- Upload zone -->
+          <div id="colorDropZone" style="border:2px dashed var(--border-bright);border-radius:10px;padding:32px;text-align:center;cursor:pointer;transition:all .25s;margin-bottom:16px"
+            ondragover="event.preventDefault();this.style.borderColor='var(--accent)'"
+            ondragleave="this.style.borderColor='var(--border-bright)'"
+            ondrop="handleColorDrop(event)"
+            onclick="document.getElementById('colorFileInput').click()">
+            <div style="font-size:28px;margin-bottom:8px">🖼️</div>
+            <div style="font-size:13px;color:var(--text-secondary)">拖曳圖片至此 或 點擊上傳</div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:4px">支援 JPG / PNG / WEBP</div>
+            <input id="colorFileInput" type="file" accept="image/*" style="display:none" onchange="previewColorImage(this)">
+          </div>
+
+          <!-- Manual input -->
+          <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:14px">
+            <div style="flex:1">
+              <label class="form-label">或手動輸入色號 / 商品色名</label>
+              <input class="form-input" id="manualColorInput" placeholder="例：珊瑚橘 / #FF6B35 / rgb(255,107,53)">
+            </div>
+            <button class="btn btn-ghost btn-sm" style="white-space:nowrap" onclick="addManualColor()">＋ 新增</button>
+          </div>
+
+          <!-- Preview image -->
+          <div id="colorImagePreview" style="display:none;margin-bottom:14px">
+            <img id="previewImg" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">
+          </div>
+
+          <!-- Extracted colors -->
+          <div id="extractedColors" style="display:none">
+            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">萃取色票：</div>
+            <div id="colorSwatches" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"></div>
+            <button class="btn btn-primary btn-sm" onclick="saveColorsToDb()">💾 儲存至資料庫</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">色號資料庫</div>
+            <div style="display:flex;gap:8px">
+              <input class="form-input" placeholder="搜尋色號..." style="width:160px" oninput="filterColors(this.value)">
+              <button class="btn btn-ghost btn-sm" onclick="showToast('已匯出色號 CSV')">匯出</button>
+            </div>
+          </div>
+          <div id="colorDbList" style="max-height:380px;overflow-y:auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB: CONTENT ── -->
+    <div id="vdb-content" style="display:none">
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <div class="section-title">模板管理</div>
+              <div class="section-sub">上傳、編輯、切換顯示模板</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openModal('uploadTemplateModal')">＋ 上傳模板</button>
+          </div>
+          <div id="templateList"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">顯示項目設定</div>
+            <div class="section-sub">設定各模板顯示的商品與排版</div>
+          </div>
+          <div style="margin-bottom:14px">
+            <label class="form-label">使用中模板</label>
+            <select class="form-select" id="activeTemplateSelect" onchange="previewTemplate(this.value)">
+              <option value="tm01">節慶促銷版 (TM-01)</option>
+              <option value="tm02">夏日清爽版 (TM-02)</option>
+              <option value="tm03">極簡商務版 (TM-03)</option>
+            </select>
+          </div>
+          <div id="templatePreview" style="border:1px solid var(--border-bright);border-radius:8px;overflow:hidden;margin-bottom:14px"></div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px">顯示項目勾選：</div>
+          <div id="displayItemsChecklist" style="display:flex;flex-direction:column;gap:8px"></div>
+          <div class="divider"></div>
+          <div style="margin-bottom:8px">
+            <label class="form-label">模板檔期</label>
+            <div style="display:flex;gap:8px">
+              <input class="form-input" type="date" value="2025-06-24" style="flex:1">
+              <span style="align-self:center;color:var(--text-dim)">至</span>
+              <input class="form-input" type="date" value="2025-07-31" style="flex:1">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="showToast('模板設定已套用')">套用設定</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB: ASSETS ── -->
+    <div id="vdb-assets" style="display:none">
+      <div class="section-header">
+        <div>
+          <div class="section-title">素材管理</div>
+          <div class="section-sub">上傳、更換所有素材檔案</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('uploadAssetModal')">＋ 上傳素材</button>
+      </div>
+
+      <div class="tabs" style="margin-bottom:16px">
+        <button class="tab active" onclick="filterAssets('all',this)">全部</button>
+        <button class="tab" onclick="filterAssets('model',this)">🧊 模型</button>
+        <button class="tab" onclick="filterAssets('image',this)">🖼️ 圖檔</button>
+        <button class="tab" onclick="filterAssets('music',this)">🎵 音樂</button>
+        <button class="tab" onclick="filterAssets('video',this)">🎬 影片</button>
+        <button class="tab" onclick="filterAssets('animation',this)">✨ 動畫</button>
+        <button class="tab" onclick="filterAssets('config',this)">⚙️ 設定檔</button>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>檔名</th><th>類型</th><th>大小</th><th>上傳時間</th><th>使用中</th><th>操作</th></tr>
+            </thead>
+            <tbody id="assetTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB: OUTPUT ── -->
+    <div id="vdb-output" style="display:none">
+      <div class="grid-4">
+        <div class="card kpi-glow-blue">
+          <div class="card-title">產出照片數</div>
+          <div class="kpi-value text-accent">1,284<span class="kpi-unit">張</span></div>
+        </div>
+        <div class="card kpi-glow-green">
+          <div class="card-title">產出影片數</div>
+          <div class="kpi-value text-green">48<span class="kpi-unit">支</span></div>
+        </div>
+        <div class="card kpi-glow-orange">
+          <div class="card-title">佔用空間</div>
+          <div class="kpi-value text-orange">12.4<span class="kpi-unit">GB</span></div>
+        </div>
+        <div class="card kpi-glow-purple">
+          <div class="card-title">最後備份</div>
+          <div class="kpi-value text-purple" style="font-size:22px">今日 03:00</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">產出物預覽</div>
+            <div style="display:flex;gap:8px">
+              <select class="form-select" style="width:110px">
+                <option>全部</option><option>照片</option><option>影片</option>
+              </select>
+            </div>
+          </div>
+          <div id="outputGallery" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px">格式與儲存設定</div>
+
+          <div style="margin-bottom:14px">
+            <label class="form-label">照片輸出格式</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
+                <input type="radio" name="imgFmt" value="jpg" checked style="accent-color:var(--accent)"> JPG
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
+                <input type="radio" name="imgFmt" value="png" style="accent-color:var(--accent)"> PNG
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
+                <input type="radio" name="imgFmt" value="webp" style="accent-color:var(--accent)"> WEBP
+              </label>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">解析度</label>
+              <select class="form-select">
+                <option>1920 × 1080</option><option>3840 × 2160 (4K)</option><option>1280 × 720</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">影片格式</label>
+              <select class="form-select">
+                <option>MP4 (H.264)</option><option>MP4 (H.265)</option><option>MOV</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="section-title" style="font-size:14px;margin-bottom:12px">存放位置</div>
+
+          <div style="margin-bottom:10px">
+            <label class="form-label">本機路徑</label>
+            <div style="display:flex;gap:8px">
+              <input class="form-input" value="/mnt/vendai/outputs/" style="flex:1">
+              <button class="btn btn-ghost btn-sm" onclick="showToast('已瀏覽資料夾')">瀏覽</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:13px">同步至雲端 (S3)</span>
+              <label class="toggle"><input type="checkbox" checked><div class="toggle-track"><div class="toggle-thumb"></div></div></label>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:13px">自動備份</span>
+              <label class="toggle"><input type="checkbox" checked><div class="toggle-track"><div class="toggle-thumb"></div></div></label>
+            </div>
+          </div>
+
+          <div style="margin-bottom:10px">
+            <label class="form-label">備份頻率</label>
+            <select class="form-select">
+              <option>每日 03:00</option><option>每6小時</option><option>每小時</option><option>手動</option>
+            </select>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:14px">
+            <button class="btn btn-primary btn-sm" onclick="showToast('設定已儲存')">💾 儲存設定</button>
+            <button class="btn btn-ghost btn-sm" onclick="showToast('立即備份中...')">🔄 立即備份</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end page-virtualdb -->
+
+  <!-- ═══ PAGE: AD PLAYBACK ═══ -->
+  <div class="page" id="page-adplay">
+
+    <!-- Resolution badge -->
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px">
+      <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:20px;background:linear-gradient(90deg,rgba(0,212,255,.15),rgba(0,255,157,.1));border:1px solid rgba(0,212,255,.4);font-family:var(--font-mono);font-size:12px;color:var(--accent)">
+        📺 FULL HD &nbsp;·&nbsp; 1920 × 1080p &nbsp;·&nbsp; 16:9
+      </div>
+      <div id="adPreviewStatus" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--accent2)">
+        <span style="width:7px;height:7px;border-radius:50%;background:var(--accent2);display:inline-block;animation:pulse 2s infinite"></span>
+        預覽模式 · 即時更新
+      </div>
+    </div>
+
+    <div class="grid-2" style="grid-template-columns:1fr 420px;gap:20px;align-items:start">
+
+      <!-- LEFT: settings panels -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+
+        <!-- 1. Playlist -->
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <div class="section-title">📋 播放清單</div>
+              <div class="section-sub">待機時循環播放的內容順序</div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-ghost btn-sm" onclick="openModal('addAdItemModal')">＋ 新增</button>
+              <button class="btn btn-ghost btn-sm" onclick="showToast('播放清單已儲存')">💾 儲存</button>
+            </div>
+          </div>
+          <div id="playlistSortable" style="display:flex;flex-direction:column;gap:6px"></div>
+          <div style="margin-top:12px;padding:10px 14px;background:var(--bg-panel);border-radius:8px;display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)">
+            <span>總時長：<span class="text-accent text-mono">02:40</span></span>
+            <span>循環次數：<span class="text-green text-mono">∞ 無限循環</span></span>
+          </div>
+        </div>
+
+        <!-- 2. Playback mode -->
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px">▶ 播放方式</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px" id="playModeGrid"></div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div>
+              <label class="form-label">待機觸發延遲</label>
+              <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+                <input type="range" id="idleDelay" min="5" max="120" value="30" style="flex:1;accent-color:var(--accent)" oninput="document.getElementById('idleDelayVal').textContent=this.value+'秒'">
+                <span id="idleDelayVal" class="text-mono text-accent" style="width:50px;font-size:13px">30秒</span>
+              </div>
+              <div style="font-size:11px;color:var(--text-dim);margin-top:3px">無操作超過此時間後進入待機播放</div>
+            </div>
+            <div>
+              <label class="form-label">播放音量</label>
+              <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+                <span style="font-size:14px">🔈</span>
+                <input type="range" id="volumeSlider" min="0" max="100" value="60" style="flex:1;accent-color:var(--accent)" oninput="updateVolume(this.value)">
+                <span id="volumeVal" class="text-mono text-accent" style="width:40px;font-size:13px">60%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Visual style -->
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px">🎨 視覺樣式</div>
+
+          <div style="margin-bottom:14px">
+            <label class="form-label">動畫過場效果</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px" id="transitionPicker"></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+            <div>
+              <label class="form-label">背景樣式</label>
+              <select class="form-select" id="bgStyleSelect" onchange="updateAdPreview()">
+                <option value="solid">純色背景</option>
+                <option value="gradient" selected>漸層背景</option>
+                <option value="image">圖片背景</option>
+                <option value="video">影片背景</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">主色調</label>
+              <div style="display:flex;gap:6px;margin-top:6px" id="colorPaletteRow"></div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+            <div>
+              <label class="form-label">字幕字體</label>
+              <select class="form-select" onchange="updateAdPreview()">
+                <option>Noto Sans TC</option><option>思源黑體</option><option>台灣圓體</option><option>Rajdhani</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">字幕位置</label>
+              <select class="form-select" id="captionPos" onchange="updateAdPreview()">
+                <option value="bottom">下方</option><option value="top">上方</option><option value="overlay">中央疊加</option><option value="none">不顯示</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label">動畫速度</label>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+              <span style="font-size:11px;color:var(--text-dim)">慢</span>
+              <input type="range" min="1" max="5" value="3" style="flex:1;accent-color:var(--accent)" id="speedSlider" oninput="updateAdPreview()">
+              <span style="font-size:11px;color:var(--text-dim)">快</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Schedule -->
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">📅 排程播放</div>
+            <label class="toggle" style="margin:0">
+              <input type="checkbox" id="scheduleToggle" checked onchange="document.getElementById('scheduleBody').style.opacity=this.checked?1:.4">
+              <div class="toggle-track"><div class="toggle-thumb"></div></div>
+            </label>
+          </div>
+          <div id="scheduleBody">
+            <div id="scheduleRows" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>
+            <button class="btn btn-ghost btn-sm" onclick="addScheduleRow()">＋ 新增時段</button>
+          </div>
+        </div>
+
+        <!-- Save bar -->
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-primary" style="flex:1" onclick="showToast('廣告播放設定已儲存並套用')">💾 儲存並套用至全部機台</button>
+          <button class="btn btn-ghost" onclick="showToast('已重置為預設值')">重置</button>
+        </div>
+
+      </div><!-- /left -->
+
+      <!-- RIGHT: 16:9 live preview -->
+      <div style="position:sticky;top:76px">
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;display:flex;justify-content:space-between">
+          <span>📺 即時預覽（等比 1920×1080）</span>
+          <span class="text-mono text-dim">16 : 9</span>
+        </div>
+
+        <!-- Canvas preview box, exactly 16:9 -->
+        <div id="adPreviewBox" style="width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;border:2px solid var(--border-bright);position:relative;background:#000;box-shadow:0 8px 32px rgba(0,0,0,.7);cursor:pointer" onclick="togglePreviewPlay()" title="點擊播放/暫停">
+
+          <!-- BG layer -->
+          <div id="previewBg" style="position:absolute;inset:0;background:linear-gradient(135deg,#0d3b6e,#1a1a3e);transition:background .5s"></div>
+
+          <!-- Animated content area -->
+          <div id="previewContent" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px">
+            <div id="previewLogo" style="width:80px;height:80px;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 0 30px rgba(0,212,255,.5);animation:previewPulse 2s ease-in-out infinite">🥤</div>
+            <div id="previewTitle" style="font-family:var(--font-display);font-size:clamp(14px,2.5vw,24px);font-weight:700;letter-spacing:2px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.5)">夏日清爽特選</div>
+            <div id="previewSub" style="font-size:clamp(9px,1.2vw,13px);color:rgba(255,255,255,.6);letter-spacing:1px">請觸碰螢幕開始選購</div>
+          </div>
+
+          <!-- Caption bar -->
+          <div id="previewCaption" style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.6);padding:8px 14px;font-size:clamp(9px,1vw,12px);color:rgba(255,255,255,.8);display:flex;justify-content:space-between;align-items:center">
+            <span id="previewCaptionText">🏷️ 今日特惠：可口可樂 500ml $30（原價$35）</span>
+            <span class="text-mono" style="font-size:clamp(7px,.9vw,10px);color:rgba(255,255,255,.4)">1920×1080p</span>
+          </div>
+
+          <!-- Play overlay -->
+          <div id="previewPlayOverlay" style="position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:.2s">
+            <div style="font-size:40px">⏸</div>
+          </div>
+
+          <!-- Corner badge -->
+          <div style="position:absolute;top:8px;right:8px;background:rgba(0,212,255,.2);border:1px solid rgba(0,212,255,.4);border-radius:4px;padding:2px 8px;font-family:var(--font-mono);font-size:9px;color:var(--accent)">PREVIEW</div>
+        </div>
+
+        <!-- Preview controls -->
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-ghost btn-sm" style="flex:1" onclick="cyclePreviewTheme(-1)">◀ 上一個</button>
+          <button class="btn btn-ghost btn-sm" style="flex:1" id="previewPlayBtn" onclick="togglePreviewPlay()">▶ 播放</button>
+          <button class="btn btn-ghost btn-sm" style="flex:1" onclick="cyclePreviewTheme(1)">下一個 ▶</button>
+        </div>
+
+        <!-- Machine selector -->
+        <div style="margin-top:12px">
+          <label class="form-label">套用至機台</label>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px" id="machineTagSelector"></div>
+        </div>
+      </div>
+
+    </div><!-- /grid -->
+  </div><!-- end page-adplay -->
+
+</main>
+
+<!-- ═══ MODALS ═══ -->
+
+<div class="modal-overlay" id="addAdItemModal" onclick="closeModal('addAdItemModal',event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('addAdItemModal')">✕</button>
+    <div class="modal-title">新增播放項目</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">內容名稱</label><input class="form-input" id="newAdName" placeholder="例：週年慶特輯"></div>
+      <div class="form-group">
+        <label class="form-label">類型</label>
+        <select class="form-select" id="newAdType">
+          <option value="animation">✨ 動畫</option>
+          <option value="video">🎬 影片</option>
+          <option value="image">🖼️ 圖片</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">播放時長（秒）</label><input class="form-input" type="number" id="newAdDur" placeholder="30" min="5" max="300"></div>
+      <div class="form-group"><label class="form-label">權重（優先模式用）</label><input class="form-input" type="number" id="newAdWeight" placeholder="1" min="1" max="10"></div>
+    </div>
+    <div style="border:2px dashed var(--border-bright);border-radius:8px;padding:20px;text-align:center;cursor:pointer;margin-bottom:14px" onclick="showToast('請選擇素材檔案')">
+      <div style="font-size:22px;margin-bottom:4px">📁</div>
+      <div style="font-size:12px;color:var(--text-secondary)">拖曳或點擊上傳素材</div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="addAdItem()">確認新增</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="uploadTemplateModal" onclick="closeModal('uploadTemplateModal',event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('uploadTemplateModal')">✕</button>
+    <div class="modal-title">上傳模板</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">模板名稱</label><input class="form-input" placeholder="例：聖誕特賣版"></div>
+      <div class="form-group"><label class="form-label">模板代碼</label><input class="form-input" placeholder="TM-04"></div>
+    </div>
+    <div style="border:2px dashed var(--border-bright);border-radius:8px;padding:24px;text-align:center;cursor:pointer;margin-bottom:14px" onclick="showToast('請選擇模板檔案')">
+      <div style="font-size:24px">📄</div>
+      <div style="font-size:12px;color:var(--text-secondary);margin-top:4px">拖曳或點擊上傳 HTML / ZIP / JSON 模板</div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="closeModal('uploadTemplateModal');showToast('模板已上傳')">確認上傳</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="uploadAssetModal" onclick="closeModal('uploadAssetModal',event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('uploadAssetModal')">✕</button>
+    <div class="modal-title">上傳素材</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">素材類型</label>
+        <select class="form-select">
+          <option>模型 (.glb/.obj)</option><option>圖檔 (.png/.jpg)</option>
+          <option>音樂 (.mp3/.wav)</option><option>影片 (.mp4)</option>
+          <option>動畫 (.json Lottie)</option><option>設定檔 (.json/.yaml)</option>
+        </select>
+      </div>
+    </div>
+    <div style="border:2px dashed var(--border-bright);border-radius:8px;padding:24px;text-align:center;cursor:pointer;margin-bottom:14px" onclick="showToast('請選擇檔案')">
+      <div style="font-size:24px">📁</div>
+      <div style="font-size:12px;color:var(--text-secondary);margin-top:4px">拖曳或點擊選擇素材檔案</div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="closeModal('uploadAssetModal');showToast('素材已上傳')">確認上傳</button>
+  </div>
+</div>
+
+
+<div class="modal-overlay" id="tenantModal" onclick="closeModal('tenantModal',event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('tenantModal')">✕</button>
+    <div class="modal-title">切換租戶 / 品牌</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div onclick="selectTenant('新光三越 / 全線',this)" style="padding:12px;border-radius:8px;border:1px solid var(--accent);background:rgba(0,212,255,.07);cursor:pointer;display:flex;align-items:center;gap:10px">
+        <div style="width:10px;height:10px;border-radius:50%;background:var(--accent)"></div>
+        <div><div style="font-size:14px">新光三越 / 全線</div><div style="font-size:11px;color:var(--text-dim)">30 台機台 · 台北</div></div>
+      </div>
+      <div onclick="selectTenant('統一超商 / 北區',this)" style="padding:12px;border-radius:8px;border:1px solid var(--border);cursor:pointer;display:flex;align-items:center;gap:10px">
+        <div style="width:10px;height:10px;border-radius:50%;background:var(--accent2)"></div>
+        <div><div style="font-size:14px">統一超商 / 北區</div><div style="font-size:11px;color:var(--text-dim)">18 台機台 · 台北/新北</div></div>
+      </div>
+      <div onclick="selectTenant('台北捷運 / 信義線',this)" style="padding:12px;border-radius:8px;border:1px solid var(--border);cursor:pointer;display:flex;align-items:center;gap:10px">
+        <div style="width:10px;height:10px;border-radius:50%;background:var(--accent4)"></div>
+        <div><div style="font-size:14px">台北捷運 / 信義線</div><div style="font-size:11px;color:var(--text-dim)">12 台機台 · 捷運站</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="alertSettingModal" onclick="closeModal('alertSettingModal',event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('alertSettingModal')">✕</button>
+    <div class="modal-title">警報設定</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">警告溫度閾值</label>
+        <input class="form-input" type="number" value="50">
+      </div>
+      <div class="form-group">
+        <label class="form-label">危險溫度閾值</label>
+        <input class="form-input" type="number" value="60">
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="closeModal('alertSettingModal');showToast('警報設定已更新')">套用設定</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="revShareModal" onclick="closeModal('revShareModal',event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('revShareModal')">✕</button>
+    <div class="modal-title">分潤比例設定</div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:18px">
+      <div><label class="form-label">品牌方 (%)</label><input class="form-input" type="number" value="60"></div>
+      <div><label class="form-label">場域方 (%)</label><input class="form-input" type="number" value="30"></div>
+      <div><label class="form-label">平台服務費 (%)</label><input class="form-input" type="number" value="10"></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="closeModal('revShareModal');showToast('分潤設定已更新')">儲存設定</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="deployModal" onclick="closeModal('deployModal',event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('deployModal')">✕</button>
+    <div class="modal-title">部署新模型版本</div>
+    <div class="form-row"><div class="form-group"><label class="form-label">模型類型</label>
+      <select class="form-select"><option>行為分析</option><option>詐騙偵測</option><option>推薦系統</option><option>庫存預測</option></select>
+    </div></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">版本號</label><input class="form-input" placeholder="v3.5.0"></div>
+      <div class="form-group"><label class="form-label">部署策略</label>
+        <select class="form-select"><option>灰度發布 10%</option><option>灰度發布 50%</option><option>全量發布</option></select>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="closeModal('deployModal');showToast('模型部署中...')">🚀 開始部署</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="addProductModal" onclick="closeModal('addProductModal',event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('addProductModal')">✕</button>
+    <div class="modal-title">新增商品</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">商品名稱</label><input class="form-input" placeholder="例：可口可樂 500ml"></div>
+      <div class="form-group"><label class="form-label">SKU</label><input class="form-input" placeholder="SKU-0001"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">定價 (元)</label><input class="form-input" type="number" placeholder="35"></div>
+      <div class="form-group"><label class="form-label">類別</label>
+        <select class="form-select"><option>飲料</option><option>零食</option><option>咖啡</option><option>其他</option></select>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="closeModal('addProductModal');showToast('商品已新增')">確認上架</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="addMachineModal" onclick="closeModal('addMachineModal',event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('addMachineModal')">✕</button>
+    <div class="modal-title">新增機台</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">機台ID</label><input class="form-input" placeholder="VM-E01"></div>
+      <div class="form-group"><label class="form-label">機台名稱</label><input class="form-input" placeholder="例：6F咖啡機"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">樓層位置</label><input class="form-input" placeholder="6F"></div>
+      <div class="form-group"><label class="form-label">機台類型</label>
+        <select class="form-select"><option>綜合飲料</option><option>咖啡機</option><option>零食機</option></select>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="closeModal('addMachineModal');showToast('機台已新增')">確認新增</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" style="position:fixed;bottom:28px;right:28px;background:var(--bg-panel);border:1px solid var(--accent);border-radius:10px;padding:12px 20px;font-size:13px;color:var(--accent);box-shadow:0 4px 20px rgba(0,0,0,.5);z-index:300;opacity:0;transition:all .3s;transform:translateY(10px);">
+  ✓ 通知訊息
+</div>
+
+<script>
+// ── Charts.js CDN ──
+const loadCharts = () => {
+  const s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js';
+  s.onload = initAll;
+  document.head.appendChild(s);
+};
+
+// ── Data ──
+const machines = [
+  {id:'VM-A01',name:'B1F 入口機',loc:'B1F',temp:4,comp:'正常',motor:'正常',cool:'正常',stock:85,status:'online'},
+  {id:'VM-A03',name:'B1F 美食區',loc:'B1F',temp:62,comp:'異常',motor:'正常',cool:'正常',stock:23,status:'danger'},
+  {id:'VM-B04',name:'1F 服飾區',loc:'1F',temp:5,comp:'正常',motor:'正常',cool:'正常',stock:72,status:'online'},
+  {id:'VM-B07',name:'3F 美食廣場',loc:'3F',temp:6,comp:'正常',motor:'正常',cool:'正常',stock:8,status:'warn'},
+  {id:'VM-C10',name:'4F 親子館',loc:'4F',temp:3,comp:'正常',motor:'正常',cool:'正常',stock:91,status:'online'},
+  {id:'VM-C12',name:'5F 休息區',loc:'5F',temp:52,comp:'正常',motor:'異常',cool:'警告',stock:44,status:'warn'},
+  {id:'VM-D01',name:'7F 頂樓',loc:'7F',temp:5,comp:'正常',motor:'正常',cool:'正常',stock:63,status:'online'},
+  {id:'VM-D05',name:'B2F 超市',loc:'B2F',temp:2,comp:'正常',motor:'正常',cool:'正常',stock:88,status:'online'},
+];
+
+const salesData = [
+  {time:'09:12',machine:'VM-A01',product:'可樂 500ml',qty:2,amount:70,pay:'LINE Pay',status:'成功'},
+  {time:'09:18',machine:'VM-B04',product:'礦泉水 600ml',qty:1,amount:25,pay:'悠遊卡',status:'成功'},
+  {time:'09:24',machine:'VM-C10',product:'拿鐵咖啡',qty:1,amount:55,pay:'LINE Pay',status:'成功'},
+  {time:'09:31',machine:'VM-D01',product:'綠茶 500ml',qty:3,amount:90,pay:'現金',status:'成功'},
+  {time:'09:45',machine:'VM-A03',product:'可樂 500ml',qty:1,amount:35,pay:'LINE Pay',status:'失敗'},
+  {time:'10:02',machine:'VM-B07',product:'烏龍茶',qty:2,amount:70,pay:'悠遊卡',status:'成功'},
+  {time:'10:15',machine:'VM-C12',product:'紅牛',qty:1,amount:65,pay:'LINE Pay',status:'成功'},
+  {time:'10:28',machine:'VM-D05',product:'礦泉水 600ml',qty:4,amount:100,pay:'悠遊卡',status:'成功'},
+  {time:'10:44',machine:'VM-A01',product:'咖啡歐蕾',qty:1,amount:55,pay:'LINE Pay',status:'成功'},
+  {time:'11:02',machine:'VM-B04',product:'可樂 500ml',qty:2,amount:70,pay:'悠遊卡',status:'成功'},
+];
+
+const txData = [
+  {time:'09:12:34',machine:'VM-A01',pay:'LINE Pay',amount:70,txid:'LP2406240001',status:'已對帳'},
+  {time:'09:18:22',machine:'VM-B04',pay:'悠遊卡',amount:25,txid:'EZ2406240002',status:'已對帳'},
+  {time:'09:24:55',machine:'VM-C10',pay:'LINE Pay',amount:55,txid:'LP2406240003',status:'已對帳'},
+  {time:'09:31:10',machine:'VM-D01',pay:'現金',amount:90,txid:'CASH240001',status:'已對帳'},
+  {time:'09:45:03',machine:'VM-A03',pay:'LINE Pay',amount:35,txid:'LP2406240005',status:'異常'},
+  {time:'10:02:47',machine:'VM-B07',pay:'悠遊卡',amount:70,txid:'EZ2406240006',status:'已對帳'},
+];
+
+const models = [
+  {name:'fraud-detect',func:'詐騙偵測',ver:'v3.2.1',date:'2025-06-10',acc:'99.1%',latency:'12ms',status:'運行中'},
+  {name:'age-gender-est',func:'年齡性別估測',ver:'v2.4.0',date:'2025-06-01',acc:'91.3%',latency:'28ms',status:'運行中'},
+  {name:'inventory-pred',func:'庫存預測',ver:'v1.8.3',date:'2025-05-20',acc:'94.7%',latency:'45ms',status:'運行中'},
+  {name:'recommend-sys',func:'商品推薦',ver:'v2.1.0',date:'2025-05-15',acc:'88.4%',latency:'33ms',status:'運行中'},
+  {name:'anomaly-detect',func:'異常行為偵測',ver:'v1.5.2',date:'2025-04-28',acc:'96.8%',latency:'18ms',status:'待更新'},
+  {name:'price-optimizer',func:'動態定價',ver:'v0.9.1',date:'2025-04-01',acc:'82.1%',latency:'55ms',status:'待更新'},
+];
+
+const products = [
+  {name:'可口可樂 500ml',sku:'SKU-0001',price:35,status:'上架中'},
+  {name:'礦泉水 600ml',sku:'SKU-0002',price:25,status:'上架中'},
+  {name:'拿鐵咖啡',sku:'SKU-0003',price:55,status:'上架中'},
+  {name:'綠茶 500ml',sku:'SKU-0004',price:30,status:'上架中'},
+  {name:'紅牛能量飲',sku:'SKU-0005',price:65,status:'上架中'},
+  {name:'烏龍茶 500ml',sku:'SKU-0006',price:35,status:'上架中'},
+  {name:'咖啡歐蕾',sku:'SKU-0007',price:55,status:'下架'},
+];
+
+const revShare = [
+  {name:'新光三越',role:'場域方',pct:30},
+  {name:'統一企業',role:'品牌方',pct:60},
+  {name:'VendAI',role:'平台服務',pct:10},
+];
+
+const topProducts = [
+  {name:'可口可樂 500ml',sold:842,revenue:29470,pct:100},
+  {name:'礦泉水 600ml',sold:723,revenue:18075,pct:86},
+  {name:'拿鐵咖啡',sold:564,revenue:31020,pct:67},
+  {name:'綠茶 500ml',sold:498,revenue:14940,pct:59},
+  {name:'紅牛能量飲',sold:347,revenue:22555,pct:41},
+];
+
+// ── Navigation ──
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const pg = document.getElementById('page-'+page);
+  if(pg) pg.classList.add('active');
+  if(el) el.classList.add('active');
+  if(page==='adplay') setTimeout(initAdPlay, 50);
+  const titles = {
+    overview:'總覽儀表板', environment:'環境監測',
+    sales:'銷售庫存管理', payment:'金流管理',
+    behavior:'使用者行為分析', ai:'AI模型管理',
+    machines:'機台管理', reports:'報表輸出', settings:'系統設定',
+    virtualdb:'虛擬商品資料庫建置',
+    adplay:'廣告播放設定'
+  };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+}
+
+// ── Modal ──
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id, e) {
+  if(!e || e.target.classList.contains('modal-overlay')) {
+    document.getElementById(id).classList.remove('open');
+  }
+}
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = '✓ ' + msg;
+  t.style.opacity = '1'; t.style.transform = 'translateY(0)';
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateY(10px)'; }, 3000);
+}
+
+// ── Clock ──
+function updateClock() {
+  const n = new Date();
+  const t = [n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');
+  document.getElementById('clockDisplay').textContent = t;
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ── Render Tables ──
+function renderSalesTable(data) {
+  const tbody = document.getElementById('salesTableBody');
+  tbody.innerHTML = data.map(r => `
+    <tr>
+      <td class="td-mono">${r.time}</td>
+      <td class="td-main">${r.machine}</td>
+      <td>${r.product}</td>
+      <td class="td-mono">${r.qty}</td>
+      <td class="td-mono text-accent">NT$ ${r.amount}</td>
+      <td><span class="td-badge" style="background:${r.pay==='LINE Pay'?'rgba(0,255,157,.1)':r.pay==='悠遊卡'?'rgba(168,85,247,.1)':'rgba(245,158,11,.1)'}; color:${r.pay==='LINE Pay'?'var(--accent2)':r.pay==='悠遊卡'?'var(--accent4)':'var(--warn)'}">${r.pay}</span></td>
+      <td><span class="td-badge" style="background:${r.status==='成功'?'rgba(0,255,157,.1)':'rgba(239,68,68,.1)'}; color:${r.status==='成功'?'var(--accent2)':'var(--danger)'}">${r.status}</span></td>
+    </tr>`).join('');
+}
+
+function filterOrders(q) {
+  renderSalesTable(salesData.filter(r => r.product.includes(q) || r.machine.includes(q)));
+}
+
+function renderTxTable() {
+  const tbody = document.getElementById('txTableBody');
+  tbody.innerHTML = txData.map(r => `
+    <tr>
+      <td class="td-mono">${r.time}</td>
+      <td class="td-main">${r.machine}</td>
+      <td><span class="td-badge" style="background:${r.pay==='LINE Pay'?'rgba(0,255,157,.1)':r.pay==='悠遊卡'?'rgba(168,85,247,.1)':'rgba(245,158,11,.1)'}; color:${r.pay==='LINE Pay'?'var(--accent2)':r.pay==='悠遊卡'?'var(--accent4)':'var(--warn)'}">${r.pay}</span></td>
+      <td class="td-mono text-accent">NT$ ${r.amount}</td>
+      <td class="td-mono text-dim" style="font-size:11px">${r.txid}</td>
+      <td><span class="td-badge" style="background:${r.status==='已對帳'?'rgba(0,212,255,.1)':'rgba(239,68,68,.1)'}; color:${r.status==='已對帳'?'var(--accent)':'var(--danger)'}">${r.status}</span></td>
+    </tr>`).join('');
+}
+
+function renderModelTable() {
+  const tbody = document.getElementById('modelTableBody');
+  tbody.innerHTML = models.map(m => `
+    <tr>
+      <td class="td-main text-mono">${m.name}</td>
+      <td>${m.func}</td>
+      <td class="td-mono text-accent">${m.ver}</td>
+      <td class="td-mono text-dim">${m.date}</td>
+      <td class="td-mono text-green">${m.acc}</td>
+      <td class="td-mono">${m.latency}</td>
+      <td><span class="td-badge" style="background:${m.status==='運行中'?'rgba(0,255,157,.1)':'rgba(245,158,11,.1)'}; color:${m.status==='運行中'?'var(--accent2)':'var(--warn)'}">${m.status}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="showToast('已重新部署 ${m.name}')">重新部署</button></td>
+    </tr>`).join('');
+}
+
+function renderProductTable() {
+  const tbody = document.getElementById('productTableBody');
+  tbody.innerHTML = products.map(p => `
+    <tr>
+      <td class="td-main">${p.name}</td>
+      <td class="td-mono text-dim">${p.sku}</td>
+      <td class="td-mono text-accent">NT$ ${p.price}</td>
+      <td><span class="td-badge" style="background:${p.status==='上架中'?'rgba(0,255,157,.1)':'rgba(100,100,100,.1)'}; color:${p.status==='上架中'?'var(--accent2)':'var(--text-dim)'}">${p.status}</span></td>
+    </tr>`).join('');
+}
+
+function renderRevShare() {
+  const el = document.getElementById('revShareList');
+  el.innerHTML = revShare.map(r => `
+    <div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:13px">
+        <span>${r.name} <span style="color:var(--text-dim);font-size:11px">(${r.role})</span></span>
+        <span class="text-mono text-accent">${r.pct}%</span>
+      </div>
+      <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${r.pct}%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px"></div>
+      </div>
+    </div>`).join('');
+}
+
+function renderTopProducts() {
+  const el = document.getElementById('topProducts');
+  el.innerHTML = topProducts.map((p,i) => `
+    <div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);width:16px">#${i+1}</span>
+          <span style="font-size:13px">${p.name}</span>
+        </div>
+        <div style="text-align:right">
+          <div style="font-family:var(--font-mono);font-size:12px;color:var(--accent)">NT$ ${p.revenue.toLocaleString()}</div>
+          <div style="font-size:10px;color:var(--text-dim)">${p.sold} 件</div>
+        </div>
+      </div>
+      <div style="height:4px;background:var(--border);border-radius:2px;overflow:hidden">
+        <div style="height:100%;width:${p.pct}%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .8s ${i*.1}s ease"></div>
+      </div>
+    </div>`).join('');
+}
+
+function renderInventoryList() {
+  const items = [
+    {name:'可樂 500ml',stock:12,max:30,machine:'VM-B04',ok:true},
+    {name:'礦泉水 600ml',stock:3,max:30,machine:'VM-B07',ok:false},
+    {name:'拿鐵咖啡',stock:18,max:25,machine:'VM-A01',ok:true},
+    {name:'綠茶 500ml',stock:2,max:20,machine:'VM-C12',ok:false},
+    {name:'紅牛能量飲',stock:9,max:20,machine:'VM-D01',ok:true},
+  ];
+  const el = document.getElementById('inventoryList');
+  el.innerHTML = items.map(p => `
+    <div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div>
+          <span style="font-size:13px">${p.name}</span>
+          <span style="font-size:10px;color:var(--text-dim);margin-left:6px">${p.machine}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="td-mono" style="font-size:12px;color:${p.ok?'var(--accent2)':'var(--danger)'}">${p.stock}/${p.max}</span>
+          ${!p.ok?`<button class="btn btn-danger btn-sm" onclick="showToast('補貨請求已送出：${p.name}')">補貨</button>`:''}
+        </div>
+      </div>
+      <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${(p.stock/p.max*100).toFixed(0)}%;background:${p.ok?'linear-gradient(90deg,var(--accent),var(--accent2))':'var(--danger)'};border-radius:3px"></div>
+      </div>
+    </div>`).join('');
+}
+
+function renderEnvMachines() {
+  const grid = document.getElementById('envMachineGrid');
+  grid.innerHTML = machines.map(m => {
+    const norm = Math.min(m.temp / 70 * 100, 100);
+    const fillClass = m.temp > 60 ? 'fill-danger' : m.temp > 50 ? 'fill-warn' : 'fill-ok';
+    const statusClass = m.status === 'online' ? 'status-online' : m.status === 'warn' ? 'status-warn' : 'status-error';
+    const statusText = m.status === 'online' ? '正常' : m.status === 'warn' ? '警告' : '異常';
+    return `
+    <div class="machine-card ${m.status}" onclick="showToast('查看 ${m.id} 詳細資料')">
+      <div class="machine-header">
+        <div>
+          <div class="machine-id">${m.id} · ${m.loc}</div>
+          <div class="machine-name">${m.name}</div>
+        </div>
+        <span class="status-chip ${statusClass}">${statusText}</span>
+      </div>
+      <div class="machine-stats">
+        <div class="m-stat">
+          <div class="m-stat-label">壓縮機</div>
+          <div class="m-stat-val" style="color:${m.comp==='正常'?'var(--accent2)':'var(--danger)'}">${m.comp}</div>
+        </div>
+        <div class="m-stat">
+          <div class="m-stat-label">馬達</div>
+          <div class="m-stat-val" style="color:${m.motor==='正常'?'var(--accent2)':'var(--danger)'}">${m.motor}</div>
+        </div>
+        <div class="m-stat">
+          <div class="m-stat-label">散熱</div>
+          <div class="m-stat-val" style="color:${m.cool==='正常'?'var(--accent2)':m.cool==='警告'?'var(--warn)':'var(--danger)'}">${m.cool}</div>
+        </div>
+        <div class="m-stat">
+          <div class="m-stat-label">庫存 %</div>
+          <div class="m-stat-val" style="color:${m.stock>20?'var(--accent2)':'var(--danger)'}">${m.stock}%</div>
+        </div>
+      </div>
+      <div class="temp-bar-wrap">
+        <div class="temp-bar-label"><span>機台溫度</span><span style="color:${m.temp>60?'var(--danger)':m.temp>50?'var(--warn)':'var(--accent2)'}">${m.temp}°C</span></div>
+        <div class="temp-bar"><div class="temp-fill ${fillClass}" style="width:${norm}%"></div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderMachineGrid() {
+  renderEnvMachines();
+  document.getElementById('machineGrid').innerHTML = document.getElementById('envMachineGrid').innerHTML;
+}
+
+function renderHeatmap() {
+  const grid = document.getElementById('touchHeatmap');
+  const weights = [0.9,0.6,1,0.4,0.7,0.3,0.8,0.5,0.2,0.6,0.4,0.9,0.7,0.3,1,0.5,0.6,0.2,0.8,0.4,0.3,0.5,0.4,0.2,0.7,0.9,0.3,0.6,0.4,0.5,0.8,0.4,0.7,0.3,0.9,0.2,0.5,0.6,0.3,0.8,0.1,0.3,0.2,0.4,0.3,0.6,0.1,0.2,0.4,0.3,0.1,0.2,0.1,0.3,0.1,0.2,0.1,0.3,0.1,0.2,0.5,0.3,0.4,0.2,0.6,0.3,0.4,0.2,0.3,0.5,0.6,0.3,0.7,0.4,0.5,0.3,0.6,0.4,0.7,0.5,0.8,0.4,0.6,0.5,0.3,0.7,0.4,0.8,0.5,0.6,0.4,0.3,0.5,0.2,0.4,0.3,0.5,0.2,0.3,0.4,0.2];
+  grid.innerHTML = weights.map(w => {
+    const h = w > 0.8 ? `rgba(239,68,68,${w})` : w > 0.5 ? `rgba(245,158,11,${w*0.9+0.1})` : `rgba(0,212,255,${w*0.5+0.1})`;
+    return `<div class="hmap-cell" style="background:${h}" title="${(w*100).toFixed(0)}%"></div>`;
+  }).join('');
+}
+
+// ── Charts ──
+let salesChart, payChart, tempChart, payTrendChart, demoChart, trafficChart, heatmapHourChart, inferenceChart;
+
+function mkChart(id, type, data, options={}) {
+  const ctx = document.getElementById(id);
+  if(!ctx) return null;
+  return new Chart(ctx, {type, data, options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#6b8aab',font:{size:11}}}},
+    scales: type==='bar'||type==='line' ? {
+      x:{ticks:{color:'#3d5a78',font:{size:10}},grid:{color:'rgba(30,48,72,.5)'}},
+      y:{ticks:{color:'#3d5a78',font:{size:10}},grid:{color:'rgba(30,48,72,.5)'}}
+    } : {},
+    ...options
+  }});
+}
+
+const cBlue = 'rgba(0,212,255,'; const cGreen = 'rgba(0,255,157,'; const cOrange = 'rgba(255,107,53,'; const cPurple = 'rgba(168,85,247,';
+
+function initAll() {
+  renderSalesTable(salesData); renderTxTable(); renderModelTable(); renderProductTable();
+  renderRevShare(); renderTopProducts(); renderInventoryList(); renderEnvMachines(); renderMachineGrid(); renderHeatmap();
+
+  // Sales chart
+  const wLabels = ['週一','週二','週三','週四','週五','週六','週日'];
+  const wData = [62400,71200,68900,74500,80200,91300,84230];
+  salesChart = mkChart('salesChart','line',{
+    labels:wLabels,
+    datasets:[{
+      label:'每日營收',data:wData,
+      borderColor:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+      backgroundColor:'rgba(0,212,255,0.06)',
+      borderWidth:2,pointRadius:4,pointBackgroundColor:'#00d4ff',
+      fill:true,tension:.4
+    }]
+  },{plugins:{legend:{display:false}}});
+
+  // Pay chart
+  payChart = mkChart('payChart','doughnut',{
+    labels:['LINE Pay','悠遊卡','現金'],
+    datasets:[{data:[60.8,33.8,5.4],backgroundColor:['rgba(0,255,157,.7)','rgba(168,85,247,.7)','rgba(245,158,11,.7)'],borderColor:'transparent',hoverOffset:6}]
+  },{plugins:{legend:{position:'bottom',labels:{padding:16}}}});
+
+  // Temp chart
+  const tempLabels = machines.map(m=>m.id);
+  const tempDataVals = machines.map(m=>m.temp);
+  tempChart = mkChart('tempChart','bar',{
+    labels:tempLabels,
+    datasets:[{
+      label:'溫度 (°C)',data:tempDataVals,
+      backgroundColor:tempDataVals.map(t=>t>60?'rgba(239,68,68,.7)':t>50?'rgba(245,158,11,.7)':'rgba(0,255,157,.5)'),
+      borderRadius:4,borderSkipped:false
+    }]
+  },{plugins:{legend:{display:false}}});
+
+  // Pay trend
+  payTrendChart = mkChart('payTrendChart','line',{
+    labels:['06/18','06/19','06/20','06/21','06/22','06/23','06/24'],
+    datasets:[
+      {label:'LINE Pay',data:[42000,48000,44500,51000,55200,49800,51230],borderColor:'rgba(0,255,157,.8)',backgroundColor:'transparent',borderWidth:1.5,pointRadius:2,tension:.4},
+      {label:'悠遊卡',data:[22000,25000,23500,27000,29100,26400,28470],borderColor:'rgba(168,85,247,.8)',backgroundColor:'transparent',borderWidth:1.5,pointRadius:2,tension:.4},
+    ]
+  },{});
+
+  // Demo chart
+  demoChart = mkChart('demoChart','bar',{
+    labels:['<18','18-24','25-34','35-44','45-54','55+'],
+    datasets:[
+      {label:'男性',data:[8,22,35,18,10,7],backgroundColor:'rgba(0,212,255,.6)',borderRadius:3},
+      {label:'女性',data:[6,24,38,21,8,5],backgroundColor:'rgba(168,85,247,.6)',borderRadius:3},
+    ]
+  },{});
+
+  // Traffic chart
+  trafficChart = mkChart('trafficChart','bar',{
+    labels:['09','10','11','12','13','14','15','16','17','18','19','20'],
+    datasets:[{
+      label:'互動人次',
+      data:[120,280,340,520,380,420,490,560,610,740,680,420],
+      backgroundColor:'rgba(0,212,255,.4)',borderRadius:4,
+    }]
+  },{plugins:{legend:{display:false}}});
+
+  // Hourly heatmap (simulated with bar)
+  heatmapHourChart = mkChart('heatmapHour','bar',{
+    labels:['可樂','礦泉水','咖啡','綠茶','紅牛'],
+    datasets:[
+      {label:'上午',data:[320,180,240,140,80],backgroundColor:'rgba(0,212,255,.5)',borderRadius:3},
+      {label:'下午',data:[280,260,180,220,160],backgroundColor:'rgba(0,255,157,.5)',borderRadius:3},
+      {label:'晚間',data:[244,283,144,138,107],backgroundColor:'rgba(168,85,247,.5)',borderRadius:3},
+    ]
+  },{});
+
+  // Inference chart
+  inferenceChart = mkChart('inferenceChart','line',{
+    labels:['09:00','10:00','11:00','12:00','13:00','14:00'],
+    datasets:[
+      {label:'詐騙偵測 (ms)',data:[11,12,12,13,11,12],borderColor:'rgba(0,255,157,.8)',backgroundColor:'transparent',borderWidth:1.5,tension:.4,pointRadius:2},
+      {label:'行為分析 (ms)',data:[27,28,30,29,28,27],borderColor:'rgba(168,85,247,.8)',backgroundColor:'transparent',borderWidth:1.5,tension:.4,pointRadius:2},
+      {label:'庫存預測 (ms)',data:[44,46,45,48,44,46],borderColor:'rgba(255,107,53,.8)',backgroundColor:'transparent',borderWidth:1.5,tension:.4,pointRadius:2},
+    ]
+  },{});
+
+  // Simulate live temp update
+  setInterval(() => {
+    if(tempChart) {
+      tempChart.data.datasets[0].data = machines.map(m => m.temp + (Math.random()*2-1));
+      tempChart.update('none');
+    }
+  }, 5000);
+}
+
+function updateSalesChart(mode) {
+  if(!salesChart) return;
+  if(mode === 'week') {
+    salesChart.data.labels = ['週一','週二','週三','週四','週五','週六','週日'];
+    salesChart.data.datasets[0].data = [62400,71200,68900,74500,80200,91300,84230];
+  } else {
+    salesChart.data.labels = Array.from({length:24},(_,i)=>`${i+1}日`);
+    salesChart.data.datasets[0].data = Array.from({length:24},()=>Math.floor(50000+Math.random()*60000));
+  }
+  salesChart.update();
+}
+
+function toggleAutoRefresh(el) {
+  showToast(el.checked ? '已啟動自動刷新' : '已停止自動刷新');
+}
+
+function selectTenant(name, el) {
+  document.querySelector('.tenant-name').textContent = name;
+  closeModal('tenantModal');
+  showToast('已切換至：' + name);
+}
+
+function addAdItem() {
+  const name = document.getElementById('newAdName').value.trim() || '新播放項目';
+  const type = document.getElementById('newAdType').value;
+  const dur = document.getElementById('newAdDur').value || '30';
+  const emojis = {animation:'✨',video:'🎬',image:'🖼️'};
+  adPlaylist.push({id: Date.now(), name, type, duration:'0:'+String(dur).padStart(2,'0'), emoji: emojis[type], active:true});
+  renderPlaylist();
+  closeModal('addAdItemModal');
+  showToast('已新增：' + name);
+}
+
+// ── Virtual DB ──
+function switchVdbTab(tab, el) {
+  ['color','content','assets','output'].forEach(t => {
+    document.getElementById('vdb-'+t).style.display = t===tab ? '' : 'none';
+  });
+  document.querySelectorAll('#page-virtualdb .tabs:first-of-type .tab').forEach(b => b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  if(tab==='content') renderTemplateList();
+  if(tab==='assets') renderAssetTable('all');
+  if(tab==='output') renderOutputGallery();
+}
+
+const colorDb = [
+  {name:'珊瑚橘',hex:'#FF6B35',rgb:'255,107,53',product:'夏日特調'},
+  {name:'深海藍',hex:'#0d3b6e',rgb:'13,59,110',product:'礦泉水系列'},
+  {name:'抹茶綠',hex:'#7cb87c',rgb:'124,184,124',product:'綠茶 500ml'},
+  {name:'奶油米',hex:'#f5e6c8',rgb:'245,230,200',product:'拿鐵咖啡'},
+  {name:'覆盆紅',hex:'#c0392b',rgb:'192,57,43',product:'可口可樂'},
+  {name:'薰衣草',hex:'#9b59b6',rgb:'155,89,182',product:'葡萄汽水'},
+  {name:'晴空藍',hex:'#3498db',rgb:'52,152,219',product:'能量飲料'},
+  {name:'陽光黃',hex:'#f1c40f',rgb:'241,196,15',product:'鳳梨汁'},
+];
+
+function renderColorDb(data) {
+  const el = document.getElementById('colorDbList');
+  el.innerHTML = (data||colorDb).map(c => `
+    <div style="display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:7px;border:1px solid var(--border);margin-bottom:6px;transition:all .2s" onmouseover="this.style.borderColor='var(--border-bright)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="width:32px;height:32px;border-radius:6px;background:${c.hex};flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.4)"></div>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600">${c.name}</div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-secondary)">${c.hex} · rgb(${c.rgb})</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-dim)">${c.product}</div>
+      <button class="btn btn-ghost btn-sm" onclick="showToast('已複製 ${c.hex}')">複製</button>
+    </div>`).join('');
+}
+
+function filterColors(q) {
+  renderColorDb(colorDb.filter(c => c.name.includes(q)||c.hex.includes(q)||c.product.includes(q)));
+}
+
+function runColorExtract() {
+  const mockColors = ['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6'];
+  const swatches = document.getElementById('colorSwatches');
+  swatches.innerHTML = mockColors.map(h => `
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer" onclick="showToast('已複製 ${h}')">
+      <div style="width:44px;height:44px;border-radius:8px;background:${h};border:2px solid var(--border-bright);box-shadow:0 2px 10px rgba(0,0,0,.4)"></div>
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-secondary)">${h}</span>
+    </div>`).join('');
+  document.getElementById('extractedColors').style.display = '';
+  showToast('色號萃取完成，共 5 個主色');
+}
+
+function previewColorImage(input) {
+  if(!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('previewImg').src = e.target.result;
+    document.getElementById('colorImagePreview').style.display = '';
+    runColorExtract();
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function handleColorDrop(e) {
+  e.preventDefault();
+  document.getElementById('colorDropZone').style.borderColor = 'var(--border-bright)';
+  const file = e.dataTransfer.files[0];
+  if(file && file.type.startsWith('image/')) {
+    const input = document.getElementById('colorFileInput');
+    const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+    previewColorImage(input);
+  }
+}
+
+function addManualColor() {
+  const v = document.getElementById('manualColorInput').value.trim();
+  if(!v) return;
+  showToast('已新增色號：' + v);
+  document.getElementById('manualColorInput').value = '';
+}
+
+function saveColorsToDb() {
+  showToast('5 個色號已儲存至資料庫');
+  document.getElementById('extractedColors').style.display = 'none';
+  document.getElementById('colorImagePreview').style.display = 'none';
+}
+
+// Templates
+const templates = [
+  {id:'tm01',name:'節慶促銷版',code:'TM-01',status:'使用中',updated:'2025-06-01',items:6},
+  {id:'tm02',name:'夏日清爽版',code:'TM-02',status:'備用',updated:'2025-05-20',items:4},
+  {id:'tm03',name:'極簡商務版',code:'TM-03',status:'備用',updated:'2025-04-10',items:5},
+];
+
+const displayItems = ['商品名稱','商品圖片','商品價格','促銷標籤','庫存狀態','品牌 Logo','QR Code','推薦商品'];
+
+function renderTemplateList() {
+  const el = document.getElementById('templateList');
+  el.innerHTML = templates.map(t => `
+    <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:8px;border:1px solid ${t.status==='使用中'?'rgba(0,212,255,.4)':'var(--border)'};margin-bottom:8px;background:${t.status==='使用中'?'rgba(0,212,255,.05)':'transparent'};transition:all .2s">
+      <div style="width:40px;height:40px;border-radius:8px;background:var(--bg-panel);display:flex;align-items:center;justify-content:center;font-size:18px;border:1px solid var(--border)">🗂️</div>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600">${t.name} <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim)">${t.code}</span></div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">顯示 ${t.items} 項目 · 更新 ${t.updated}</div>
+      </div>
+      <span class="td-badge" style="background:${t.status==='使用中'?'rgba(0,212,255,.1)':'rgba(100,100,100,.1)'};color:${t.status==='使用中'?'var(--accent)':'var(--text-dim)'};border:1px solid ${t.status==='使用中'?'rgba(0,212,255,.3)':'var(--border)'}">${t.status}</span>
+      <button class="btn btn-ghost btn-sm" onclick="activateTemplate('${t.id}','${t.name}')">套用</button>
+    </div>`).join('');
+
+  // Display items checklist
+  const cl = document.getElementById('displayItemsChecklist');
+  cl.innerHTML = displayItems.map((it,i) => `
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;padding:6px 8px;border-radius:6px;transition:background .2s" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background='transparent'">
+      <input type="checkbox" ${i<6?'checked':''} style="accent-color:var(--accent)">
+      ${it}
+    </label>`).join('');
+
+  // Template preview
+  renderTemplatePreview('tm01');
+}
+
+function renderTemplatePreview(id) {
+  const t = templates.find(x=>x.id===id)||templates[0];
+  const colors = {tm01:['#e74c3c','#f39c12'],tm02:['#3498db','#2ecc71'],tm03:['#95a5a6','#ecf0f1']};
+  const [c1,c2] = colors[id]||colors.tm01;
+  document.getElementById('templatePreview').innerHTML = `
+    <div style="padding:16px;background:linear-gradient(135deg,${c1}22,${c2}22);min-height:100px;display:flex;align-items:center;justify-content:center;gap:16px">
+      <div style="text-align:center">
+        <div style="width:48px;height:48px;border-radius:10px;background:${c1};margin:0 auto 6px;opacity:.8"></div>
+        <div style="font-size:11px;color:var(--text-secondary)">${t.name}</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-dim)">預覽示意 · ${t.items} 顯示項目</div>
+    </div>`;
+}
+
+function previewTemplate(v) { renderTemplatePreview(v); }
+function activateTemplate(id, name) {
+  templates.forEach(t=>t.status = t.id===id?'使用中':'備用');
+  renderTemplateList();
+  document.getElementById('activeTemplateSelect').value = id;
+  showToast('已套用模板：' + name);
+}
+
+// Assets
+const assets = [
+  {name:'product_cola_3d.glb',type:'model',size:'4.2 MB',date:'2025-06-20',active:true},
+  {name:'banner_summer.png',type:'image',size:'1.1 MB',date:'2025-06-18',active:true},
+  {name:'bg_main_v2.jpg',type:'image',size:'0.8 MB',date:'2025-06-15',active:false},
+  {name:'bgm_upbeat.mp3',type:'music',size:'3.5 MB',date:'2025-06-10',active:true},
+  {name:'intro_promo.mp4',type:'video',size:'28.4 MB',date:'2025-06-08',active:false},
+  {name:'confetti.json',type:'animation',size:'0.2 MB',date:'2025-06-05',active:true},
+  {name:'machine_settings.yaml',type:'config',size:'0.01 MB',date:'2025-06-01',active:true},
+  {name:'discount_badge.png',type:'image',size:'0.3 MB',date:'2025-05-28',active:false},
+  {name:'product_water.glb',type:'model',size:'3.8 MB',date:'2025-05-25',active:false},
+  {name:'fan_spin.json',type:'animation',size:'0.15 MB',date:'2025-05-20',active:true},
+];
+
+const typeIcons = {model:'🧊',image:'🖼️',music:'🎵',video:'🎬',animation:'✨',config:'⚙️'};
+const typeColors = {model:'var(--accent)',image:'var(--accent2)',music:'var(--accent4)',video:'var(--accent3)',animation:'var(--warn)',config:'var(--text-secondary)'};
+
+function renderAssetTable(filter) {
+  const data = filter==='all' ? assets : assets.filter(a=>a.type===filter);
+  const tbody = document.getElementById('assetTableBody');
+  tbody.innerHTML = data.map(a => `
+    <tr>
+      <td class="td-main" style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:15px">${typeIcons[a.type]}</span>${a.name}
+      </td>
+      <td><span class="td-badge" style="background:${typeColors[a.type]}22;color:${typeColors[a.type]};border:1px solid ${typeColors[a.type]}44">${a.type}</span></td>
+      <td class="td-mono">${a.size}</td>
+      <td class="td-mono text-dim">${a.date}</td>
+      <td>${a.active?'<span class="td-badge" style="background:rgba(0,255,157,.1);color:var(--accent2)">使用中</span>':'<span style="color:var(--text-dim);font-size:12px">—</span>'}</td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="showToast('已下載 ${a.name}')">下載</button>
+        <button class="btn btn-ghost btn-sm" onclick="showToast('已替換 ${a.name}')">替換</button>
+        <button class="btn btn-danger btn-sm" onclick="showToast('已刪除 ${a.name}')">刪除</button>
+      </td>
+    </tr>`).join('');
+}
+
+function filterAssets(type, el) {
+  document.querySelectorAll('#vdb-assets .tabs .tab').forEach(b=>b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  renderAssetTable(type);
+}
+
+// Output gallery
+function renderOutputGallery() {
+  const colors = ['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#1abc9c','#e67e22','#e91e63'];
+  const gallery = document.getElementById('outputGallery');
+  gallery.innerHTML = colors.map((c,i) => `
+    <div style="aspect-ratio:1;border-radius:8px;background:linear-gradient(135deg,${c}88,${c}33);border:1px solid ${c}44;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden"
+      onmouseover="this.querySelector('.gal-overlay').style.opacity=1"
+      onmouseout="this.querySelector('.gal-overlay').style.opacity=0"
+      onclick="showToast('預覽產出物 #${String(i+1).padStart(3,'0')}')">
+      <div style="font-size:${i%3===0?'20px':'14px'}">${i%3===0?'🎬':'📷'}</div>
+      <div style="font-size:9px;color:rgba(255,255,255,.6);margin-top:4px">${i%3===0?'MP4':'JPG'}</div>
+      <div class="gal-overlay" style="position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:.2s">
+        <span style="font-size:18px">👁️</span>
+      </div>
+    </div>`).join('');
+}
+
+// ── Ad Playback Settings ──
+const adPlaylist = [
+  {id:1,name:'夏日特選動畫',type:'animation',duration:'0:20',emoji:'✨',active:true},
+  {id:2,name:'可口可樂促銷',type:'video',duration:'0:30',emoji:'🎬',active:true},
+  {id:3,name:'新品上市橫幅',type:'image',duration:'0:10',emoji:'🖼️',active:true},
+  {id:4,name:'品牌故事影片',type:'video',duration:'1:00',emoji:'🎬',active:false},
+  {id:5,name:'節日祝賀動畫',type:'animation',duration:'0:40',emoji:'🎊',active:true},
+];
+
+const playModes = [
+  {id:'loop',icon:'🔁',label:'循環播放',sub:'依序無限重複'},
+  {id:'random',icon:'🔀',label:'隨機播放',sub:'隨機順序'},
+  {id:'priority',icon:'⭐',label:'優先排序',sub:'權重優先播放'},
+  {id:'schedule',icon:'📅',label:'排程模式',sub:'依時段切換'},
+];
+
+const transitions = ['淡入淡出','向左推移','向上推移','縮放淡入','翻轉切換','溶解','百葉窗','無過場'];
+const palettes = ['#00d4ff','#00ff9d','#ff6b35','#a855f7','#f59e0b','#ef4444','#ec4899','#ffffff'];
+
+const previewThemes = [
+  {bg:'linear-gradient(135deg,#0d3b6e,#1a1a3e)',emoji:'🥤',title:'夏日清爽特選',sub:'請觸碰螢幕開始選購',caption:'🏷️ 今日特惠：可口可樂 500ml $30（原價$35）'},
+  {bg:'linear-gradient(135deg,#1a0a2e,#2d1b69)',emoji:'☕',title:'香濃咖啡時光',sub:'現磨咖啡 · 每杯現做',caption:'☕ 拿鐵 / 美式 / 卡布奇諾 特價優惠中'},
+  {bg:'linear-gradient(135deg,#0d2a1a,#1a3a2a)',emoji:'🍵',title:'清新綠茶系列',sub:'天然茶葉 無糖配方',caption:'🌿 綠茶 / 烏龍 / 麥茶 買2送1'},
+  {bg:'linear-gradient(135deg,#2a1a0d,#3a2a1a)',emoji:'🧃',title:'果汁鮮果特調',sub:'100% 純果汁 無添加',caption:'🍊 柳橙汁 / 鳳梨汁 / 芒果汁 新上市'},
+];
+let currentTheme = 0;
+let previewPlaying = false;
+let previewInterval = null;
+let selectedPlayMode = 'loop';
+let selectedTransition = '淡入淡出';
+let selectedColor = '#00d4ff';
+
+const scheduleData = [
+  {from:'09:00',to:'12:00',content:'早安促銷動畫'},
+  {from:'12:00',to:'14:00',content:'午餐時段推薦'},
+  {from:'17:00',to:'20:00',content:'下班特惠廣告'},
+];
+
+function initAdPlay() {
+  renderPlaylist();
+  renderPlayModeGrid();
+  renderTransitionPicker();
+  renderColorPalette();
+  renderScheduleRows();
+  renderMachineTags();
+  updateAdPreview();
+}
+
+function renderPlaylist() {
+  const el = document.getElementById('playlistSortable');
+  if(!el) return;
+  el.innerHTML = adPlaylist.map((item, i) => `
+    <div class="playlist-item" draggable="true" id="pl-${item.id}">
+      <span style="color:var(--text-dim);font-size:12px;cursor:grab">⠿</span>
+      <span style="font-size:16px">${item.emoji}</span>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:500">${item.name}</div>
+        <div style="font-size:10px;color:var(--text-dim);margin-top:1px;font-family:var(--font-mono)">${item.type} · ${item.duration}</div>
+      </div>
+      <label class="toggle" style="margin:0">
+        <input type="checkbox" ${item.active?'checked':''} onchange="adPlaylist[${i}].active=this.checked;renderPlaylist()">
+        <div class="toggle-track"><div class="toggle-thumb"></div></div>
+      </label>
+      <button class="btn btn-danger btn-sm" onclick="adPlaylist.splice(${i},1);renderPlaylist();showToast('已移除：${item.name}')">✕</button>
+    </div>`).join('');
+}
+
+function renderPlayModeGrid() {
+  const el = document.getElementById('playModeGrid');
+  if(!el) return;
+  el.innerHTML = playModes.map(m => `
+    <div class="play-mode-btn ${m.id===selectedPlayMode?'selected':''}" onclick="selectPlayMode('${m.id}',this)">
+      <div style="font-size:22px;margin-bottom:4px">${m.icon}</div>
+      <div style="font-size:13px;font-weight:600">${m.label}</div>
+      <div style="font-size:10px;color:var(--text-dim);margin-top:2px">${m.sub}</div>
+    </div>`).join('');
+}
+
+function selectPlayMode(id, el) {
+  selectedPlayMode = id;
+  document.querySelectorAll('.play-mode-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected');
+  showToast('已選擇：' + playModes.find(m=>m.id===id).label);
+}
+
+function renderTransitionPicker() {
+  const el = document.getElementById('transitionPicker');
+  if(!el) return;
+  el.innerHTML = transitions.map(t => `
+    <div class="transition-chip ${t===selectedTransition?'selected':''}" onclick="selectTransition('${t}',this)">${t}</div>`).join('');
+}
+
+function selectTransition(name, el) {
+  selectedTransition = name;
+  document.querySelectorAll('.transition-chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  updateAdPreview();
+}
+
+function renderColorPalette() {
+  const el = document.getElementById('colorPaletteRow');
+  if(!el) return;
+  el.innerHTML = palettes.map(c => `
+    <div class="color-dot ${c===selectedColor?'selected':''}" style="background:${c};box-shadow:${c===selectedColor?'0 0 10px '+c:'none'}" onclick="selectPaletteColor('${c}',this)" title="${c}"></div>`).join('');
+}
+
+function selectPaletteColor(c, el) {
+  selectedColor = c;
+  document.querySelectorAll('.color-dot').forEach(d=>d.classList.remove('selected'));
+  el.classList.add('selected');
+  el.style.boxShadow = '0 0 12px '+c;
+  document.getElementById('previewLogo').style.background = `linear-gradient(135deg,${c},#00ff9d)`;
+  document.getElementById('previewLogo').style.boxShadow = `0 0 30px ${c}88`;
+}
+
+function renderScheduleRows() {
+  const el = document.getElementById('scheduleRows');
+  if(!el) return;
+  el.innerHTML = scheduleData.map((r,i) => `
+    <div class="schedule-row">
+      <input class="form-input" type="time" value="${r.from}" style="width:100px" onchange="scheduleData[${i}].from=this.value">
+      <span style="color:var(--text-dim)">至</span>
+      <input class="form-input" type="time" value="${r.to}" style="width:100px" onchange="scheduleData[${i}].to=this.value">
+      <input class="form-input" value="${r.content}" style="flex:1" onchange="scheduleData[${i}].content=this.value">
+      <button class="btn btn-danger btn-sm" onclick="scheduleData.splice(${i},1);renderScheduleRows();showToast('已刪除時段')">✕</button>
+    </div>`).join('');
+}
+
+function addScheduleRow() {
+  scheduleData.push({from:'08:00',to:'09:00',content:'自訂廣告內容'});
+  renderScheduleRows();
+}
+
+function renderMachineTags() {
+  const el = document.getElementById('machineTagSelector');
+  if(!el) return;
+  const ids = ['全部','VM-A01','VM-A03','VM-B04','VM-B07','VM-C10','VM-C12','VM-D01','VM-D05'];
+  el.innerHTML = ids.map((id,i) => `
+    <div class="machine-tag ${i===0?'sel':''}" onclick="toggleMachineTag(this)">${id}</div>`).join('');
+}
+
+function toggleMachineTag(el) {
+  if(el.textContent==='全部') {
+    document.querySelectorAll('.machine-tag').forEach(t=>t.classList.toggle('sel'));
+    return;
+  }
+  el.classList.toggle('sel');
+}
+
+function updateAdPreview() {
+  const t = previewThemes[currentTheme];
+  const bg = document.getElementById('previewBg');
+  const bgStyle = document.getElementById('bgStyleSelect');
+  if(bg && bgStyle) {
+    if(bgStyle.value==='solid') bg.style.background = selectedColor + '33';
+    else if(bgStyle.value==='gradient') bg.style.background = t.bg;
+    else bg.style.background = 'radial-gradient(ellipse at 30% 40%,'+selectedColor+'33,#000)';
+  }
+  const captionPos = document.getElementById('captionPos');
+  const cap = document.getElementById('previewCaption');
+  if(cap && captionPos) {
+    const v = captionPos.value;
+    cap.style.display = v==='none' ? 'none' : '';
+    cap.style.bottom = v==='top' ? 'auto' : '0';
+    cap.style.top = v==='top' ? '0' : 'auto';
+    if(v==='overlay') { cap.style.bottom='auto'; cap.style.top='50%'; cap.style.transform='translateY(-50%)'; cap.style.background='rgba(0,0,0,.7)'; }
+    else { cap.style.transform=''; }
+  }
+}
+
+function cyclePreviewTheme(dir) {
+  currentTheme = (currentTheme + dir + previewThemes.length) % previewThemes.length;
+  const t = previewThemes[currentTheme];
+  document.getElementById('previewBg').style.background = t.bg;
+  document.getElementById('previewLogo').textContent = t.emoji;
+  document.getElementById('previewTitle').textContent = t.title;
+  document.getElementById('previewSub').textContent = t.sub;
+  document.getElementById('previewCaptionText').textContent = t.caption;
+}
+
+function togglePreviewPlay() {
+  previewPlaying = !previewPlaying;
+  const btn = document.getElementById('previewPlayBtn');
+  if(btn) btn.textContent = previewPlaying ? '⏸ 暫停' : '▶ 播放';
+  if(previewPlaying) {
+    previewInterval = setInterval(() => cyclePreviewTheme(1), 3000);
+  } else {
+    clearInterval(previewInterval);
+  }
+}
+
+function updateVolume(v) {
+  document.getElementById('volumeVal').textContent = v + '%';
+  const icon = document.querySelector('#page-adplay .card:nth-child(2) span[style*="font-size:14px"]');
+  if(!icon) return;
+  icon.textContent = v==0?'🔇':v<40?'🔈':v<70?'🔉':'🔊';
+}
+
+// ── Init ──
+loadCharts();
+renderColorDb();
+</script>
+</body>
+</html>
